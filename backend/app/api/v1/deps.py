@@ -153,3 +153,28 @@ def require_permission(*needed: str):
 
 # Shortcut for admin-only endpoints
 require_admin = require_permission("*")
+
+
+# ---------------------------------------------------------------------------
+# Supplier scoping helpers
+# ---------------------------------------------------------------------------
+def is_admin(user: CurrentUser) -> bool:
+    return user.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN)
+
+
+def scoped_supplier_id(user: CurrentUser, requested: Optional[str]) -> Optional[str]:
+    """
+    The supplier whose data a request may touch.
+    A supplier login always gets its own supplier_id (anything sent by the
+    browser is ignored); an admin gets the requested filter, if any.
+    """
+    if user.role is UserRole.SUPPLIER:
+        return str(user.supplier_id) if user.supplier_id else None
+    return requested
+
+
+def owns_record(user: CurrentUser, owner_supplier_id: Optional[uuid.UUID]) -> bool:
+    """Admins may see every record; a supplier only records of the supplier in its token."""
+    if is_admin(user):
+        return True
+    return owner_supplier_id is not None and owner_supplier_id == user.supplier_id

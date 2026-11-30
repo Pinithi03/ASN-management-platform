@@ -23,6 +23,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.deps import CurrentUser, get_current_user, is_admin, owns_record, require_admin, scoped_supplier_id
 from app.core.exceptions import CodedHTTPException
 from app.db.session import get_db
 from app.models.asn import ASNRecord
@@ -52,8 +53,10 @@ async def list_asns(
     supplier_id: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
-    """List ASN records with filtering."""
+    """List ASN records with filtering. Suppliers see only their own."""
+    supplier_id = scoped_supplier_id(current_user, supplier_id)
     try:
         stmt = select(ASNRecord).order_by(desc(ASNRecord.created_at)).limit(limit)
         if supplier_id:
@@ -91,12 +94,15 @@ async def list_asns(
 @router.get("/dispatch-settings")
 async def get_dispatch_settings(
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Get the configured IUNGO / EDI dispatch recipient email and outbound SMTP settings."""
     stmt = select(Company).limit(1)
     res = await db.execute(stmt)
     comp = res.scalar_one_or_none()
     recipient = comp.settings.get("iungo_dispatch_email") if comp and comp.settings else None
+    if not is_admin(current_user):
+        return {"recipient_email": recipient or "edi@orders.buyer.org", "default_email": "edi@orders.buyer.org"}
     return {
         "recipient_email": recipient or "edi@orders.buyer.org",
         "default_email": "edi@orders.buyer.org",
@@ -109,7 +115,7 @@ async def get_dispatch_settings(
     }
 
 
-@router.post("/dispatch-settings")
+@router.post("/dispatch-settings", dependencies=[Depends(require_admin)])
 async def update_dispatch_settings(
     payload: dict[str, Any],
     db: AsyncSession = Depends(get_db),
@@ -156,13 +162,14 @@ async def update_dispatch_settings(
 async def get_asn_detail(
     id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Get single ASN record details."""
     try:
         stmt = select(ASNRecord).where(ASNRecord.id == id)
         res = await db.execute(stmt)
         r = res.scalar_one_or_none()
-        if not r:
+        if not r or not owns_record(current_user, r.supplier_id):
             raise CodedHTTPException(code="ASN_NOT_FOUND", status_code=404, detail="ASN record not found")
 
         # Get linked shipment
@@ -236,12 +243,13 @@ async def get_asn_detail(
 async def preview_asn_xml(
     id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Retrieve raw Calzedonia SdDataSlice XML content for preview."""
     stmt = select(ASNRecord).where(ASNRecord.id == id)
     res = await db.execute(stmt)
     r = res.scalar_one_or_none()
-    if not r:
+    if not r or not owns_record(current_user, r.supplier_id):
         raise CodedHTTPException(code="ASN_NOT_FOUND", status_code=404, detail="ASN record not found")
 
     supp_code = "0000018194"
@@ -276,12 +284,13 @@ async def preview_asn_xml(
 async def download_asn_xml(
     id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> Response:
     """Download the Calzedonia SdDataSlice XML file."""
     stmt = select(ASNRecord).where(ASNRecord.id == id)
     res = await db.execute(stmt)
     r = res.scalar_one_or_none()
-    if not r:
+    if not r or not owns_record(current_user, r.supplier_id):
         raise CodedHTTPException(code="ASN_NOT_FOUND", status_code=404, detail="ASN record not found")
 
     supp_code = "0000018194"
@@ -321,12 +330,13 @@ async def download_asn_xml(
 async def revalidate_asn_xml(
     id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Execute two-phase DTD and business rules validation against the stored ASN XML."""
     stmt = select(ASNRecord).where(ASNRecord.id == id)
     res = await db.execute(stmt)
     r = res.scalar_one_or_none()
-    if not r:
+    if not r or not owns_record(current_user, r.supplier_id):
         raise CodedHTTPException(code="ASN_NOT_FOUND", status_code=404, detail="ASN record not found")
 
     supp_code = "0000018194"
@@ -357,6 +367,7 @@ async def send_asn_xml(
     id: uuid.UUID,
     recipient_email: Optional[str] = Query(None, description="Optional override recipient email"),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Dispatch ASN XML to Calzedonia EDI / IUNGO.
@@ -366,7 +377,7 @@ async def send_asn_xml(
     stmt = select(ASNRecord).where(ASNRecord.id == id)
     res = await db.execute(stmt)
     r = res.scalar_one_or_none()
-    if not r:
+    if not r or not owns_record(current_user, r.supplier_id):
         raise CodedHTTPException(code="ASN_NOT_FOUND", status_code=404, detail="ASN record not found")
 
     supp_code = "0000018194"
