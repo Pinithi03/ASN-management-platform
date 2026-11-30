@@ -236,6 +236,30 @@ async def test_reissue_login_returns_a_new_password(client, world, keycloak):
         assert len(users) == 1
 
 
+async def test_portal_url_comes_from_settings(client, world, keycloak, monkeypatch):
+    """Dialog and welcome email must show the same link: PORTAL_URL, never the admin's browser address."""
+    _, a, _, created = world
+    monkeypatch.setattr(get_settings(), "PORTAL_URL", "https://portal.example.com/")
+    emailed: list[dict] = []
+    monkeypatch.setattr(email_sender, "send_supplier_welcome_email", lambda **kw: emailed.append(kw) or True)
+    _as(UserRole.ADMIN)
+
+    code = _code()
+    created.append(code)
+    res = await client.post(f"{API}/suppliers", json=_payload(code))
+    assert res.status_code == 201, res.text
+    assert res.json()["portal_url"] == "https://portal.example.com"
+
+    res = await client.post(f"{API}/suppliers/{a.id}/activate-credentials")
+    assert res.status_code == 200, res.text
+    assert res.json()["portal_url"] == "https://portal.example.com"
+
+    assert [e["portal_url"] for e in emailed] == ["https://portal.example.com"] * 2
+
+    # Not shown outside the one-time responses
+    assert (await client.get(f"{API}/suppliers")).json()[0]["portal_url"] is None
+
+
 # ─── PO ingest ───────────────────────────────────────────────────
 
 

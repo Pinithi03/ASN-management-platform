@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import get_settings
 from app.core.languages import Language, normalise_language, to_keycloak_locale
 from app.api.v1.deps import CurrentUser, get_current_user, require_admin
 from app.models.enums import UserRole
@@ -137,6 +138,8 @@ class SupplierResponse(BaseModel):
     requires_password_change: bool = False
     credentials_emailed: bool = False
     linked_pos: int = 0
+    # Portal link for the login dialog; same value the welcome email uses (PORTAL_URL).
+    portal_url: Optional[str] = None
 
     model_config = {"from_attributes": True}
 
@@ -149,6 +152,7 @@ class SupplierCredentialsResponse(BaseModel):
     email: str
     username: str
     temporary_password: str
+    portal_url: str
     requires_password_change: bool = True
     credentials_emailed: bool = False
     message: str = "Temporary password set. The supplier must change it at first login."
@@ -476,6 +480,11 @@ async def _provision_login(supp: Supplier, temporary_password: str) -> dict:
         ) from ex
 
 
+def _portal_url() -> str:
+    """The one portal link for suppliers: PORTAL_URL from .env, without a trailing slash."""
+    return (get_settings().PORTAL_URL or "http://localhost:3000").rstrip("/")
+
+
 def _send_welcome_email(supp: Supplier, temporary_password: str) -> bool:
     try:
         from app.services.email_sender import send_supplier_welcome_email
@@ -486,6 +495,7 @@ def _send_welcome_email(supp: Supplier, temporary_password: str) -> bool:
                 supplier_name=supp.name,
                 supplier_code=supp.supplier_code,
                 temporary_password=temporary_password,
+                portal_url=_portal_url(),
                 language=supp.preferred_language,
             )
         )
@@ -591,6 +601,7 @@ async def create_supplier(
         requires_password_change=True,
         credentials_emailed=email_sent,
         linked_pos=linked,
+        portal_url=_portal_url(),
     )
 
 
@@ -1029,6 +1040,7 @@ async def activate_supplier_credentials(
         email=supplier.email,
         username=kc.get("username") or supplier.supplier_code,
         temporary_password=temp_pw,
+        portal_url=_portal_url(),
         credentials_emailed=email_sent,
     )
 

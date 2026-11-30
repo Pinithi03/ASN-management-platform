@@ -239,6 +239,7 @@ export default function SupplierForm() {
           supplier_code: created.supplier_code,
           email: created.email,
           temporary_password: created.temporary_password,
+          portal_url: created.portal_url,
           credentials_emailed: created.credentials_emailed,
           linked_pos: created.linked_pos,
         });
