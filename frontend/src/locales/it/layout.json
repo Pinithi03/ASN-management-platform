@@ -97,6 +97,10 @@
       "title": "Nuovo fornitore rilevato",
       "desc": "{{name}} ({{code}}) è stato trovato in un'email di OdA in arrivo e va verificato."
     },
+    "SUPPLIER_NOT_ONBOARDED": {
+      "title": "Fornitore non registrato",
+      "desc": "L'OdA {{po}} è arrivato per il codice fornitore {{code}}, che non è ancora registrato. Registra il fornitore per dargli accesso."
+    },
     "SUPPLIER_ARCHIVED": {
       "title": "Fornitore archiviato",
       "desc": "{{name}} ({{code}}) è stato archiviato e non può più accedere."

@@ -66,26 +66,13 @@ export default function Profile() {
     }
   };
 
-  // Live query directly from PostgreSQL backend API (/api/v1/suppliers)
-  const { data: serverSuppliers } = useQuery({
-    queryKey: ["suppliers"],
-    queryFn: () => supplierApi.list(),
+  // The logged-in supplier's own profile (GET /suppliers/me, scoped by the token).
+  const { data: found } = useQuery({
+    queryKey: ["supplierMe"],
+    queryFn: () => supplierApi.me(),
+    enabled: user?.role === "SUPPLIER",
     refetchInterval: 5000,
   });
-
-  const suppliersList: SupplierItem[] = serverSuppliers ?? [];
-
-  // Match the active logged-in supplier with Admin Dashboard registry
-  const currentSupplierCode = user?.supplier_code || "";
-  const cleanCode = currentSupplierCode.replace(/^0+/, "");
-
-  const found = suppliersList.find(
-    (s) =>
-      (currentSupplierCode && s.supplier_code === currentSupplierCode) ||
-      (cleanCode && s.supplier_code.replace(/^0+/, "") === cleanCode) ||
-      (user?.supplier_id && s.id === user.supplier_id) ||
-      (user?.supplier_name && s.name.toLowerCase() === user.supplier_name.toLowerCase())
-  );
 
   const matchedSupplier: SupplierItem = found || {
     id: user?.supplier_id || "profile-user",
@@ -122,7 +109,7 @@ export default function Profile() {
           : matchedSupplier.supplier_code;
 
       await supplierApi.setHuNumber(targetId, huInput.trim());
-      await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      await queryClient.invalidateQueries({ queryKey: ["supplierMe"] });
       setHuSuccess(t("profile:hu.saved"));
       setHuInput("");
       setIsAdminEditOpen(false);
@@ -199,7 +186,7 @@ export default function Profile() {
           : matchedSupplier.supplier_code;
 
       await supplierApi.uploadAvatar(targetId, optimizedDataUrl);
-      await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      await queryClient.invalidateQueries({ queryKey: ["supplierMe"] });
       setAvatarSuccess(t("profile:avatar.uploaded"));
     } catch (err: any) {
       console.error("Avatar upload failed:", err);
@@ -224,7 +211,7 @@ export default function Profile() {
           : matchedSupplier.supplier_code;
 
       await supplierApi.uploadAvatar(targetId, null);
-      await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      await queryClient.invalidateQueries({ queryKey: ["supplierMe"] });
       setAvatarSuccess(t("profile:avatar.removed"));
     } catch (err: any) {
       console.error("Failed to remove avatar:", err);

@@ -97,6 +97,10 @@
       "title": "New supplier detected",
       "desc": "{{name}} ({{code}}) was found in an incoming PO email and needs review."
     },
+    "SUPPLIER_NOT_ONBOARDED": {
+      "title": "Supplier not onboarded",
+      "desc": "PO {{po}} arrived for supplier code {{code}}, which is not onboarded yet. Onboard the supplier to give them access."
+    },
     "SUPPLIER_ARCHIVED": {
       "title": "Supplier archived",
       "desc": "{{name}} ({{code}}) was archived and can no longer sign in."

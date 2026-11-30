@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +22,10 @@ import { compressAndEncodeImage } from "@/utils/image";
 import { cn } from "@/utils/cn";
 import type { SupplierItem } from "@/pages/Suppliers";
 import PageHeader from "@/components/ui/PageHeader";
+import CredentialsDialog, { type IssuedLogin } from "@/components/suppliers/CredentialsDialog";
+
+/** Placeholder domains the old auto-import used; never a real supplier inbox. */
+const PLACEHOLDER_EMAIL = /@(supplier|oniverse)\.local$/i;
 
 const schema = z.object({
   name: z.string().trim().min(1, "Supplier name is required.").max(200, "Use at most 200 characters."),
@@ -31,6 +35,19 @@ const schema = z.object({
     .min(1, "Supplier code is required.")
     .max(20, "Use at most 20 characters.")
     .regex(/^[A-Za-z0-9-]+$/, "Use letters, digits and dashes only."),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required. The supplier's login details go to this address.")
+    .max(255, "Use at most 255 characters.")
+    .email("Enter a valid email address.")
+    .refine((v) => !PLACEHOLDER_EMAIL.test(v), "This is a placeholder address. Enter the supplier's real email."),
+  contact_name: z.string().trim().max(200, "Use at most 200 characters."),
+  phone: z
+    .string()
+    .trim()
+    .max(50, "Use at most 50 characters.")
+    .regex(/^[0-9+()\-\s]*$/, "Use digits, spaces and + ( ) - only."),
   country: z.string().trim().max(100, "Use at most 100 characters."),
   preferred_language: z.string(),
   current_hu_number: z
@@ -47,6 +64,9 @@ type FormValues = z.infer<typeof schema>;
 const EMPTY: FormValues = {
   name: "",
   supplier_code: "",
+  email: "",
+  contact_name: "",
+  phone: "",
   country: "Sri Lanka",
   preferred_language: "en",
   current_hu_number: "",
@@ -75,6 +95,9 @@ export default function SupplierForm() {
   const { supplierId } = useParams();
   const isEdit = Boolean(supplierId);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [issued, setIssued] = useState<IssuedLogin | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [processingImage, setProcessingImage] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
@@ -98,13 +121,21 @@ export default function SupplierForm() {
     watch,
     getValues,
     formState: { errors, isSubmitting, isDirty },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY, mode: "onBlur" });
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    // "Onboard" link in a SUPPLIER_NOT_ONBOARDED notification: /suppliers/new?code=12345
+    defaultValues: { ...EMPTY, supplier_code: isEdit ? "" : (searchParams.get("code") || "").trim().slice(0, 20) },
+    mode: "onBlur",
+  });
 
   useEffect(() => {
     if (supplier) {
       reset({
         name: supplier.name,
         supplier_code: supplier.supplier_code,
+        email: supplier.email || "",
+        contact_name: supplier.contact_name || "",
+        phone: supplier.phone || "",
         country: supplier.country || "Sri Lanka",
         preferred_language: supplier.preferred_language || "en",
         current_hu_number: supplier.current_hu_number || "",
@@ -169,6 +200,9 @@ export default function SupplierForm() {
     const payload = {
       name: values.name,
       supplier_code: values.supplier_code.toUpperCase(),
+      email: values.email.toLowerCase(),
+      contact_name: values.contact_name,
+      phone: values.phone,
       country: values.country || "Sri Lanka",
       profile_picture_url: values.profile_picture_url || undefined,
       current_hu_number: values.current_hu_number,
@@ -196,17 +230,29 @@ export default function SupplierForm() {
           supplier_code: created.supplier_code,
           name: created.name,
           email: created.email,
-          credentials_sent: true,
+          credentials_sent: Boolean(created.credentials_emailed),
         });
         broadcastInvalidate(["suppliers"]);
-        navigate(`/suppliers/${created.id}/edit`, { replace: true });
-        setSavedMessage(`Supplier onboarded: ${created.name} (${created.supplier_code}).`);
+        setCreatedId(created.id);
+        setIssued({
+          name: created.name,
+          supplier_code: created.supplier_code,
+          email: created.email,
+          temporary_password: created.temporary_password,
+          credentials_emailed: created.credentials_emailed,
+          linked_pos: created.linked_pos,
+        });
         return;
       }
       broadcastInvalidate(["suppliers"]);
     } catch (err) {
       setServerError(getErrorMessage(err, "Could not save the supplier. Check the details and try again."));
     }
+  };
+
+  const closeIssued = () => {
+    setIssued(null);
+    if (createdId) navigate(`/suppliers/${createdId}/edit`, { replace: true });
   };
 
   if (isEdit && isLoading) {
@@ -311,6 +357,42 @@ export default function SupplierForm() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="sf-email" className="mb-1 block text-sm font-medium text-slate-700">
+              Email <span className="text-red-600">*</span>
+            </label>
+            <input
+              id="sf-email"
+              type="email"
+              autoComplete="off"
+              {...register("email")}
+              maxLength={255}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby="sf-email-help"
+              className={inputClass(Boolean(errors.email))}
+            />
+            <p id="sf-email-help" className="mt-1 text-sm text-slate-500">
+              The supplier's own inbox. Login details and portal emails go here.
+            </p>
+            <FieldError message={errors.email?.message} />
+          </div>
+          <div>
+            <label htmlFor="sf-contact" className="mb-1 block text-sm font-medium text-slate-700">
+              Contact name
+            </label>
+            <input id="sf-contact" autoComplete="off" {...register("contact_name")} maxLength={200} aria-invalid={Boolean(errors.contact_name)} className={inputClass(Boolean(errors.contact_name))} />
+            <FieldError message={errors.contact_name?.message} />
+          </div>
+          <div>
+            <label htmlFor="sf-phone" className="mb-1 block text-sm font-medium text-slate-700">
+              Phone
+            </label>
+            <input id="sf-phone" type="tel" autoComplete="off" {...register("phone")} maxLength={50} aria-invalid={Boolean(errors.phone)} className={inputClass(Boolean(errors.phone))} />
+            <FieldError message={errors.phone?.message} />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <div className="mb-1 flex items-center justify-between">
               <label htmlFor="sf-code" className="block text-sm font-medium text-slate-700">
@@ -400,6 +482,8 @@ export default function SupplierForm() {
           </button>
         </div>
       </form>
+
+      <CredentialsDialog login={issued} onClose={closeIssued} reason="created" />
     </div>
   );
 }

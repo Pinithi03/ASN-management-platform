@@ -24,6 +24,7 @@ import {
   EyeOff,
   Camera,
   Loader2,
+  KeyRound,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supplierApi } from "@/services/supplierApi";
@@ -34,6 +35,9 @@ import {
 import { compressAndEncodeImage } from "@/utils/image";
 import { usePageSize } from "@/hooks/usePageSize";
 import PageHeader from "@/components/ui/PageHeader";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import CredentialsDialog, { type IssuedLogin } from "@/components/suppliers/CredentialsDialog";
+import { getErrorMessage } from "@/services/apiError";
 
 export interface SupplierItem {
   id: string;
@@ -203,6 +207,34 @@ export default function Suppliers() {
       showToast(err?.response?.data?.detail || "Failed to restore partner.");
     } finally {
       setRestoringId(null);
+    }
+  };
+
+  // ─── REISSUE LOGIN (new temporary password in Keycloak) ──────
+  const [reissueTarget, setReissueTarget] = useState<SupplierItem | null>(null);
+  const [isReissuing, setIsReissuing] = useState(false);
+  const [reissued, setReissued] = useState<IssuedLogin | null>(null);
+
+  const handleReissueConfirm = async () => {
+    if (!reissueTarget) return;
+    setIsReissuing(true);
+    try {
+      const cred = await supplierApi.activateAndGenerateCredentials(reissueTarget.id);
+      setReissued({
+        name: cred.name,
+        supplier_code: cred.supplier_code,
+        username: cred.username,
+        email: cred.email,
+        temporary_password: cred.temporary_password,
+        credentials_emailed: cred.credentials_emailed,
+      });
+      setReissueTarget(null);
+      await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+    } catch (err) {
+      setReissueTarget(null);
+      showToast(getErrorMessage(err, "Could not reissue the login. Check that Keycloak is running and try again."));
+    } finally {
+      setIsReissuing(false);
     }
   };
 
@@ -612,6 +644,15 @@ export default function Suppliers() {
                                 <Edit2 className="w-4 h-4" aria-hidden="true" />
                               </a>
                               <button
+                                type="button"
+                                onClick={() => setReissueTarget(s)}
+                                className="p-1.5 text-slate-400 hover:text-blue-700 rounded-lg hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                title={s.has_credentials_issued ? "Reissue login" : "Create login"}
+                                aria-label={`${s.has_credentials_issued ? "Reissue login for" : "Create login for"} ${s.name}`}
+                              >
+                                <KeyRound className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                              <button
                                 onClick={() => handleOpenDeleteModal(s)}
                                 className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
                                 title="Archive"
@@ -775,6 +816,26 @@ export default function Suppliers() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(reissueTarget)}
+        title={reissueTarget?.has_credentials_issued ? "Reissue login?" : "Create login?"}
+        confirmLabel={reissueTarget?.has_credentials_issued ? "Reissue login" : "Create login"}
+        cancelLabel="Cancel"
+        busy={isReissuing}
+        onConfirm={handleReissueConfirm}
+        onCancel={() => setReissueTarget(null)}
+        icon={<KeyRound className="h-5 w-5 text-blue-700" aria-hidden="true" />}
+      >
+        {reissueTarget && (
+          <p>
+            {reissueTarget.name} ({reissueTarget.supplier_code}) gets a new temporary password.
+            {reissueTarget.has_credentials_issued && " Their current password stops working."} You will see the new
+            password once, to send to {reissueTarget.email}.
+          </p>
+        )}
+      </ConfirmDialog>
+
+      <CredentialsDialog login={reissued} onClose={() => setReissued(null)} reason="reissued" />
     </div>
   );
 }
