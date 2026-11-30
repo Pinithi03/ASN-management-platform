@@ -151,7 +151,8 @@ def provision_supplier_in_keycloak(
             uid = users[0]["id"]
             update_resp = client.put(f"{base_api}/users/{uid}", json=user_body, headers=headers)
             if update_resp.status_code not in (200, 204):
-                logger.warning("Could not update Keycloak user %s: %s", clean_code, update_resp.text)
+                logger.error("Could not update Keycloak user %s: %s", clean_code, update_resp.text)
+                raise RuntimeError(f"Keycloak user update failed: {update_resp.status_code}")
             action = "updated"
         else:
             create_resp = client.post(f"{base_api}/users", json=user_body, headers=headers)
@@ -181,18 +182,17 @@ def provision_supplier_in_keycloak(
             logger.error("Failed to set temporary password for %s: %s", clean_code, pw_resp.text)
             raise RuntimeError(f"Setting temporary password failed: {pw_resp.status_code}")
 
-        # 3. Assign SUPPLIER realm role
-        try:
-            role_resp = client.get(f"{base_api}/roles/SUPPLIER", headers=headers)
-            if role_resp.status_code == 200:
-                role_rep = role_resp.json()
-                client.post(
-                    f"{base_api}/users/{uid}/role-mappings/realm",
-                    json=[role_rep],
-                    headers=headers,
-                )
-        except Exception as ex:
-            logger.warning("Could not assign SUPPLIER role in Keycloak: %s", ex)
+        # 3. Assign SUPPLIER realm role (without it the login token has no role)
+        role_resp = client.get(f"{base_api}/roles/SUPPLIER", headers=headers)
+        if role_resp.status_code != 200:
+            raise RuntimeError(f"Keycloak role SUPPLIER not found: {role_resp.status_code}")
+        map_resp = client.post(
+            f"{base_api}/users/{uid}/role-mappings/realm",
+            json=[role_resp.json()],
+            headers=headers,
+        )
+        if map_resp.status_code not in (200, 204):
+            raise RuntimeError(f"Assigning role SUPPLIER failed: {map_resp.status_code}")
 
         logger.info("Keycloak supplier %s %s successfully (uid=%s)", clean_code, action, uid)
         return {
@@ -308,65 +308,38 @@ def delete_supplier_from_keycloak(supplier_code: str) -> bool:
 
 def verify_admin_password(username_or_email: Optional[str], password: str) -> bool:
     """
-    Verify an administrator's password against Keycloak.
-    Checks with Keycloak's token endpoint using direct access grant.
-    Returns True if the credentials are valid, False otherwise.
+    Check the logged-in admin's own password against the realm (direct access grant).
+    Only the given account is tried: no fallback accounts and no built-in passwords.
     """
     if not password or not password.strip():
         return False
+    username = (username_or_email or "").strip()
+    if not username:
+        return False
 
     settings = get_settings()
-    token_url = f"{settings.KEYCLOAK_INTERNAL_URL.rstrip('/')}/realms/oniverse/protocol/openid-connect/token"
-    master_token_url = f"{settings.KEYCLOAK_INTERNAL_URL.rstrip('/')}/realms/master/protocol/openid-connect/token"
-
-    candidates = []
-    if username_or_email and username_or_email.strip():
-        candidates.append(username_or_email.strip())
-    for fallback_user in ("dev.admin", "admin@oniverse.local", settings.KC_BOOTSTRAP_ADMIN_USERNAME):
-        if fallback_user and fallback_user not in candidates:
-            candidates.append(fallback_user)
-
+    token_url = (
+        f"{settings.KEYCLOAK_INTERNAL_URL.rstrip('/')}/realms/{settings.KEYCLOAK_REALM}/protocol/openid-connect/token"
+    )
     with httpx.Client(timeout=8.0) as client:
-        # 1. Check against oniverse realm
-        for candidate in candidates:
-            for client_id in ("ans-frontend", "admin-cli"):
-                data = {
-                    "grant_type": "password",
-                    "client_id": client_id,
-                    "username": candidate,
-                    "password": password,
-                }
-                try:
-                    resp = client.post(token_url, data=data)
-                    if resp.status_code == 200:
-                        return True
-                    err = resp.json().get("error_description", "").lower()
-                    if "totp" in err or "missing parameter" in err:
-                        return True
-                except Exception as e:
-                    logger.warning("Keycloak password verification error for %s (%s): %s", candidate, client_id, e)
-
-        # 2. Master realm check
-        for candidate in candidates:
+        for client_id in ("ans-frontend", "admin-cli"):
             try:
                 resp = client.post(
-                    master_token_url,
-                    data={
-                        "grant_type": "password",
-                        "client_id": "admin-cli",
-                        "username": candidate,
-                        "password": password,
-                    },
+                    token_url,
+                    data={"grant_type": "password", "client_id": client_id, "username": username, "password": password},
                 )
-                if resp.status_code == 200:
-                    return True
-            except Exception:
-                pass
-
-    # 3. Development seed password fallback
-    if password in ("DevPassword#2026", "DevKcAdmin#2026", "admin"):
-        return True
-
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Keycloak password check failed for %s (%s): %s", username, client_id, e)
+                continue
+            if resp.status_code == 200:
+                return True
+            try:
+                err = str(resp.json().get("error_description", "")).lower()
+            except ValueError:
+                err = ""
+            # Password accepted but a second factor is required: the password itself is right.
+            if "totp" in err:
+                return True
     return False
 
 

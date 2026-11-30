@@ -9,7 +9,8 @@ export interface SupplierCreateParams {
   name: string;
   /** "en" | "zh-CN" | "it" — portal, login page and welcome email language */
   preferred_language?: string;
-  email?: string;
+  /** Real supplier inbox (required; @supplier.local placeholders are rejected) */
+  email: string;
   contact_name?: string;
   phone?: string;
   address?: string;
@@ -20,6 +21,13 @@ export interface SupplierCreateParams {
   current_hu_number?: string;
   is_active?: boolean;
 }
+
+/** POST /suppliers response: the supplier plus its one-time temporary password. */
+export type CreatedSupplier = SupplierItem & {
+  temporary_password: string;
+  credentials_emailed?: boolean;
+  linked_pos?: number;
+};
 
 export interface SupplierUpdateParams {
   name?: string;
@@ -38,20 +46,27 @@ export interface SupplierUpdateParams {
   is_active?: boolean;
 }
 
+/** A freshly issued temporary password, returned once by "Reissue login". */
 export interface SupplierCredentials {
   supplier_id: string;
   supplier_code: string;
   name: string;
   email: string;
+  username: string;
   temporary_password: string;
-  expires_in_hours: number;
-  expires_at: string;
   requires_password_change: boolean;
+  credentials_emailed: boolean;
   message: string;
 }
 
 export const supplierApi = {
-  /** Fetch all onboarded and email-detected suppliers from database */
+  /** The logged-in supplier's own profile (supplier logins only) */
+  me: async (): Promise<SupplierItem> => {
+    const { data } = await api.get("/suppliers/me");
+    return data;
+  },
+
+  /** All onboarded suppliers (admin only) */
   list: async (
     searchOrOptions?: string | { search?: string; active_only?: boolean; include_deleted?: boolean; archived_only?: boolean },
     activeOnly?: boolean,
@@ -72,8 +87,8 @@ export const supplierApi = {
     return data;
   },
 
-  /** Onboard a new supplier profile */
-  create: async (payload: SupplierCreateParams): Promise<SupplierItem> => {
+  /** Onboard a new supplier and create its Keycloak login (admin only) */
+  create: async (payload: SupplierCreateParams): Promise<CreatedSupplier> => {
     const { data } = await api.post("/suppliers", payload);
     return data;
   },
@@ -124,25 +139,9 @@ export const supplierApi = {
     return data;
   },
 
-  /** 1-Click Activate and generate temporary credentials */
+  /** "Reissue login": set a new temporary password in Keycloak and return it once (admin only) */
   activateAndGenerateCredentials: async (supplierIdOrCode: string): Promise<SupplierCredentials> => {
     const { data } = await api.post(`/suppliers/${supplierIdOrCode}/activate-credentials`);
-    return data;
-  },
-
-  /** Get or view existing credentials */
-  getCredentials: async (supplierIdOrCode: string): Promise<SupplierCredentials> => {
-    const { data } = await api.get(`/suppliers/${supplierIdOrCode}/credentials`);
-    return data;
-  },
-
-  /** Change password from temporary to permanent */
-  changePassword: async (supplierCodeOrEmail: string, currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> => {
-    const { data } = await api.post("/suppliers/change-password", {
-      supplier_code_or_email: supplierCodeOrEmail,
-      current_password: currentPassword,
-      new_password: newPassword,
-    });
     return data;
   },
 

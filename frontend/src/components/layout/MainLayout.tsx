@@ -102,20 +102,11 @@ export default function MainLayout() {
   const isSupplier = user?.role === "SUPPLIER";
 
   // Determine supplier status from live backend API (live sync across all sessions)
+  // (GET /suppliers/me: only this supplier's own profile, archived ones included)
   const { data: supplierProfile } = useQuery({
-    queryKey: ["currentSupplierStatus", user?.supplier_code],
-    queryFn: async () => {
-      if (!isSupplier || !user?.supplier_code) return null;
-      const list = await supplierApi.list({ include_deleted: true });
-      return (
-        list.find(
-          (s) =>
-            s.supplier_code === user.supplier_code ||
-            (s.email && s.email.toLowerCase() === user.email?.toLowerCase())
-        ) || null
-      );
-    },
-    enabled: isSupplier && !!user?.supplier_code,
+    queryKey: ["supplierMe"],
+    queryFn: () => supplierApi.me(),
+    enabled: isSupplier,
     refetchInterval: 10000,
   });
 

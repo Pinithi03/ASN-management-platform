@@ -28,6 +28,7 @@ from sqlalchemy import desc, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.v1.deps import CurrentUser, get_current_user, is_admin, owns_record, scoped_supplier_id
 from app.core.exceptions import CodedHTTPException
 from app.db.session import get_db
 from app.models.asn import ASNRecord
@@ -59,6 +60,30 @@ from app.services import notification_service
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _shipment_not_found() -> CodedHTTPException:
+    return CodedHTTPException(code="SHIPMENT_NOT_FOUND", status_code=404, detail="Shipment not found")
+
+
+async def _check_pos_for_supplier(db: AsyncSession, user: CurrentUser, po_numbers) -> None:
+    """A supplier may only use its own POs (or POs not assigned to any supplier yet)."""
+    numbers = sorted({str(n).strip() for n in (po_numbers or []) if n and str(n).strip()})
+    if is_admin(user) or not numbers:
+        return
+    rows = await db.execute(
+        select(PurchaseOrder.po_number, PurchaseOrder.supplier_id).where(PurchaseOrder.po_number.in_(numbers))
+    )
+    for po_number, owner in rows.all():
+        if owner is not None and owner != user.supplier_id:
+            raise CodedHTTPException(code="PO_NOT_FOUND", status_code=404, detail=f"Purchase order {po_number} not found")
+
+
+async def _token_supplier(db: AsyncSession, user: CurrentUser) -> Optional[Supplier]:
+    """The supplier in a supplier login's token; None for admins."""
+    if is_admin(user) or not user.supplier_id:
+        return None
+    return (await db.execute(select(Supplier).where(Supplier.id == user.supplier_id))).scalar_one_or_none()
 
 
 # ─── Delivery date validation ────────────────────────────────────────
@@ -144,11 +169,14 @@ async def get_next_hu_sequence(
     supplier_code: Optional[str] = Query(None, description="Supplier partner code, e.g. 0000018194"),
     supplier_id: Optional[str] = Query(None, description="Supplier UUID"),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Get the next available 20-digit Handling Unit (SSCC) sequence number for a supplier.
     Ensures sequential continuity across cartons and shipments without gaps or random numbers.
     """
+    if not is_admin(current_user):
+        supplier_id, supplier_code = scoped_supplier_id(current_user, None), None
     supp = None
     if supplier_id and isinstance(supplier_id, str):
         try:
@@ -222,11 +250,14 @@ async def get_next_hu_sequence(
 async def download_packing_template(
     po_number: Optional[str] = Query(None, description="Optional PO number to pre-populate"),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> StreamingResponse:
     """
     Generate and download the standard 12-column Calzedonia packing list Excel template.
     Optionally pre-populates open PO line items.
     """
+    if po_number:
+        await _check_pos_for_supplier(db, current_user, [po_number])
     sample_lines = None
     if po_number:
         try:
@@ -278,12 +309,14 @@ class ConfigureTemplateRequest(BaseModel):
 async def download_configured_packing_template(
     payload: ConfigureTemplateRequest,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> StreamingResponse:
     """
     Generate a tailored Calzedonia packing list Excel template based on supplier's
     packaging setup (Box vs Roll per PO) and carton/roll count per line item.
     Cryptographically signs the template and leaves carton quantities blank for real measurement.
     """
+    await _check_pos_for_supplier(db, current_user, [cfg.po_number for cfg in payload.configs])
     sample_lines = []
     running_carton_idx = 1
     supp_code = ""
@@ -394,11 +427,14 @@ async def validate_excel_packing_list(
     supplier_id: Optional[str] = Form(None),
     supplier_code: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Upload and parse a 12-column factory packing sheet Excel file.
     Performs live verification against DB open PO quantities and weight validation rules.
     """
+    if not is_admin(current_user):
+        supplier_id, supplier_code = scoped_supplier_id(current_user, None), current_user.supplier_code
     if not file.filename or not (file.filename.endswith(".xlsx") or file.filename.endswith(".xls")):
         raise CodedHTTPException(code="EXCEL_FILE_TYPE",
             status_code=400,
@@ -441,6 +477,7 @@ async def create_shipment_from_excel(
     packing_slip_dates: Optional[str] = Form(None),
     note: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Create a complete shipment directly from the 12-column Excel file:
@@ -452,6 +489,9 @@ async def create_shipment_from_excel(
     """
     if not file.filename or not (file.filename.endswith(".xlsx") or file.filename.endswith(".xls")):
         raise CodedHTTPException(code="EXCEL_FILE_TYPE", status_code=400, detail="Only Excel files (.xlsx) are accepted")
+    if not is_admin(current_user):
+        supplier_id = scoped_supplier_id(current_user, None)
+        supplier_code = current_user.supplier_code or supplier_code
 
     ps_clean = str(packing_slip_number or "").strip()
 
@@ -509,6 +549,7 @@ async def create_shipment_from_excel(
 
     # Fetch PO from DB first to get actual company_id, supplier_id, and destination
     distinct_pos = list({r.po_number for r in validation_res.rows if r.po_number})
+    await _check_pos_for_supplier(db, current_user, distinct_pos)
     po_cache: dict[str, PurchaseOrder] = {}
     po_obj = None
     if distinct_pos:
@@ -528,9 +569,10 @@ async def create_shipment_from_excel(
         company_id = comp_res.scalar_one_or_none() or uuid.UUID("00000000-0000-0000-0000-000000000001")
 
     # ─── 2. Resolve Supplier & Plant Details ────────────────────────
-    supp = None
+    # 0. A supplier login always ships as itself
+    supp = await _token_supplier(db, current_user)
     # 1. Prioritize po_obj.supplier_id if PO belongs to a known supplier
-    if po_obj and po_obj.supplier_id:
+    if not supp and po_obj and po_obj.supplier_id:
         supp_res = await db.execute(select(Supplier).where(Supplier.id == po_obj.supplier_id))
         supp = supp_res.scalar_one_or_none()
 
@@ -954,6 +996,7 @@ class CreateDirectShipmentRequest(BaseModel):
 async def create_direct_shipment(
     req: CreateDirectShipmentRequest,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Create shipment directly from Web Packing Wizard (JSON carton payload)
@@ -1010,6 +1053,8 @@ async def create_direct_shipment(
         if not c.lot_number or not c.lot_number.strip():
             c.lot_number = "DEFAULT"
 
+    await _check_pos_for_supplier(db, current_user, [c.po_number for c in req.cartons])
+
     # Fetch PO from DB to link company_id, supplier_id, and plant destination
     first_po_num = req.cartons[0].po_number if req.cartons else None
     po_obj = None
@@ -1053,9 +1098,9 @@ async def create_direct_shipment(
         comp_res = await db.execute(comp_stmt)
         company_id = comp_res.scalar_one_or_none() or uuid.UUID("00000000-0000-0000-0000-000000000001")
 
-    # 3. Resolve supplier
-    supp = None
-    if po_obj and po_obj.supplier_id:
+    # 3. Resolve supplier (a supplier login always ships as itself)
+    supp = await _token_supplier(db, current_user)
+    if not supp and po_obj and po_obj.supplier_id:
         supp_res = await db.execute(select(Supplier).where(Supplier.id == po_obj.supplier_id))
         supp = supp_res.scalar_one_or_none()
 
@@ -1373,8 +1418,10 @@ async def list_shipments(
     supplier_id: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
-    """List all shipments with carton, PO, and status details."""
+    """List shipments with carton, PO, and status details. Suppliers see only their own."""
+    supplier_id = scoped_supplier_id(current_user, supplier_id)
     try:
         stmt = (
             select(Shipment, ASNRecord.id.label("asn_id"), ASNRecord.xml_content)
@@ -1475,6 +1522,7 @@ async def list_shipments(
 async def get_shipment_detail(
     id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Retrieve full shipment details including lines and cartons."""
     try:
@@ -1485,8 +1533,8 @@ async def get_shipment_detail(
         )
         res = await db.execute(stmt)
         s = res.scalar_one_or_none()
-        if not s:
-            raise CodedHTTPException(code="SHIPMENT_NOT_FOUND", status_code=404, detail="Shipment not found")
+        if not s or not owns_record(current_user, s.supplier_id):
+            raise _shipment_not_found()
 
         # Get packing slips / cartons
         ps_stmt = select(PackingSlip).where(PackingSlip.shipment_id == id).order_by(PackingSlip.box_number)
@@ -1584,6 +1632,7 @@ async def download_shipment_labels(
     id: uuid.UUID,
     size: str = Query("6x4", description="Label size: '6x4', '4x6', '4x3', 'a4'"),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> StreamingResponse:
     """
     Generate and stream industrial PDF labels with Code 39 barcodes
@@ -1593,8 +1642,8 @@ async def download_shipment_labels(
         stmt = select(Shipment).where(Shipment.id == id)
         res = await db.execute(stmt)
         shipment = res.scalar_one_or_none()
-        if not shipment:
-            raise CodedHTTPException(code="SHIPMENT_NOT_FOUND", status_code=404, detail="Shipment not found")
+        if not shipment or not owns_record(current_user, shipment.supplier_id):
+            raise _shipment_not_found()
 
         # Get cartons
         ps_stmt = select(PackingSlip).where(PackingSlip.shipment_id == id).order_by(PackingSlip.box_number)
@@ -1699,6 +1748,7 @@ async def download_shipment_labels(
 async def delete_shipment(
     shipment_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
     Delete a shipment and restore allocated Purchase Order quantities and statuses.
@@ -1718,8 +1768,8 @@ async def delete_shipment(
     )
     res = await db.execute(stmt)
     shipment = res.scalar_one_or_none()
-    if not shipment:
-        raise CodedHTTPException(code="SHIPMENT_NOT_FOUND", status_code=404, detail="Shipment not found")
+    if not shipment or not owns_record(current_user, shipment.supplier_id):
+        raise _shipment_not_found()
 
     # Collect affected PO numbers
     affected_pos = set()

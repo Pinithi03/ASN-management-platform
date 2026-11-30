@@ -31,6 +31,7 @@ import {
   Send,
   Sparkles,
   UserPlus,
+  UserX,
   X,
 } from "lucide-react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -64,6 +65,7 @@ const TYPE_STYLE: Record<string, { icon: ComponentType<{ className?: string }>; 
   ASN_DISPATCH_FAILED: { icon: AlertTriangle, tone: "bg-red-50 text-red-700" },
   SUPPLIER_ONBOARDED: { icon: UserPlus, tone: "bg-blue-50 text-blue-700" },
   SUPPLIER_AUTO_DETECTED: { icon: Sparkles, tone: "bg-amber-50 text-amber-700" },
+  SUPPLIER_NOT_ONBOARDED: { icon: UserX, tone: "bg-amber-50 text-amber-700" },
   SUPPLIER_ARCHIVED: { icon: Archive, tone: "bg-slate-100 text-slate-600" },
   SUPPLIER_RESTORED: { icon: RotateCcw, tone: "bg-green-50 text-green-700" },
   EMAIL_PARSE_ERROR: { icon: MailWarning, tone: "bg-red-50 text-red-700" },

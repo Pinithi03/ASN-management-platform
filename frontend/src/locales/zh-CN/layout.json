@@ -97,6 +97,10 @@
       "title": "检测到新供应商",
       "desc": "在收到的采购订单邮件中发现 {{name}}（{{code}}），需要审核。"
     },
+    "SUPPLIER_NOT_ONBOARDED": {
+      "title": "供应商尚未添加",
+      "desc": "收到供应商代码 {{code}} 的采购订单 {{po}}，但该供应商尚未添加。请添加该供应商以授予访问权限。"
+    },
     "SUPPLIER_ARCHIVED": {
       "title": "供应商已归档",
       "desc": "{{name}}（{{code}}）已归档，无法再登录。"

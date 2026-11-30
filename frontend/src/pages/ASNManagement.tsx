@@ -64,10 +64,18 @@ export default function ASNManagement(){
     refetchInterval: 5000,
   });
 
-  const { data: serverSuppliers = [] } = useQuery({
+  // Admins look up names in the supplier list; a supplier only ever needs its own profile.
+  const { data: allSuppliers = [] } = useQuery({
     queryKey: ["suppliers"],
     queryFn: () => supplierApi.list(),
+    enabled: isAdmin,
   });
+  const { data: me } = useQuery({
+    queryKey: ["supplierMe"],
+    queryFn: () => supplierApi.me(),
+    enabled: !isAdmin,
+  });
+  const serverSuppliers = isAdmin ? allSuppliers : me ? [me] : [];
 
   function supplierName(id: string) {
     const s = serverSuppliers.find(x => x.id === id || x.supplier_code === id);
