@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginEmailText } from "./CredentialsDialog";
+import { loginEmailText, portalUrl } from "./CredentialsDialog";
 
 describe("supplier login email text", () => {
   const login = {
@@ -20,5 +20,15 @@ describe("supplier login email text", () => {
   it("uses the Keycloak username when the server returns one", () => {
     expect(loginEmailText({ ...login, supplier_code: "ABC1", username: "abc1" })).toContain("Username: abc1");
     expect(loginEmailText({ ...login, supplier_code: "ABC1" })).toContain("Username: abc1");
+  });
+
+  it("uses the server's portal link, not the admin's browser address", () => {
+    const text = loginEmailText({ ...login, portal_url: "https://portal.example.com/" });
+    expect(text).toContain("Portal: https://portal.example.com\n");
+    expect(portalUrl({ portal_url: "https://portal.example.com" })).toBe("https://portal.example.com");
+  });
+
+  it("falls back to the browser address when the server sends no link", () => {
+    expect(portalUrl({})).toBe(typeof window === "undefined" ? "" : window.location.origin);
   });
 });

@@ -172,6 +172,8 @@ services:
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-oniverse}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-ans-backend}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      # Supplier login link in the welcome email and the admin login dialog
+      PORTAL_URL: ${PORTAL_URL:?Set PORTAL_URL in .env}
       ENVIRONMENT: production
     depends_on:
       postgres:

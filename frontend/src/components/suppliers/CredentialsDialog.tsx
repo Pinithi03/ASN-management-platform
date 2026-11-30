@@ -13,6 +13,8 @@ export interface IssuedLogin {
   username?: string;
   email: string;
   temporary_password: string;
+  /** PORTAL_URL from the backend .env, so the dialog and the welcome email show the same link. */
+  portal_url?: string;
   credentials_emailed?: boolean;
   linked_pos?: number;
 }
@@ -51,7 +53,10 @@ export async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
-export function portalUrl(): string {
+/** The server's PORTAL_URL; the admin's own browser address only if the server sent none. */
+export function portalUrl(login?: Pick<IssuedLogin, "portal_url">): string {
+  const fromServer = login?.portal_url?.trim().replace(/\/+$/, "");
+  if (fromServer) return fromServer;
   return typeof window === "undefined" ? "" : window.location.origin;
 }
 
@@ -61,7 +66,7 @@ export function loginEmailText(login: IssuedLogin): string {
     "",
     "Your ANS Portal account is ready.",
     "",
-    `Portal: ${portalUrl()}`,
+    `Portal: ${portalUrl(login)}`,
     `Username: ${login.username || login.supplier_code.toLowerCase()}`,
     `Temporary password: ${login.temporary_password}`,
     "",
@@ -131,7 +136,7 @@ export default function CredentialsDialog({ login, onClose, reason = "created" }
         </p>
 
         <div className="mt-4 space-y-2">
-          <CopyRow label="Portal" value={portalUrl()} />
+          <CopyRow label="Portal" value={portalUrl(login)} />
           <CopyRow label="Username" value={username} mono />
           <CopyRow label="Temporary password" value={login.temporary_password} mono />
         </div>

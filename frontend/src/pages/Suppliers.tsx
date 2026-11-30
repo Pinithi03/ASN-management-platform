@@ -226,6 +226,7 @@ export default function Suppliers() {
         username: cred.username,
         email: cred.email,
         temporary_password: cred.temporary_password,
+        portal_url: cred.portal_url,
         credentials_emailed: cred.credentials_emailed,
       });
       setReissueTarget(null);

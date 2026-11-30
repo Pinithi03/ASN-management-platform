@@ -4,6 +4,7 @@ import { ArrowRight, Check, Lock, MapPin } from "lucide-react";
 import { KNOWN_PLANTS, resolvePlantAndLocation } from "@/utils/plantResolver";
 import type { PurchaseOrder } from "@/types/email";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/utils/cn";
 
 export interface PlantStats {
@@ -33,31 +34,46 @@ const EMPTY_STATS: PlantStats = {
   locationsList: [],
 };
 
-const EASE_OUT_SOFT = "cubic-bezier(0.22, 1, 0.36, 1)";
-
 /** "Omega Line Ltd" → "Omega Line" (for the vertical label). */
 const shortName = (name: string) => name.replace(/\s+ltd\.?$/i, "");
 
 /**
- * Destination plant selection: tall full-height expanding panels (zone24x7 style), light and plain.
+ * Destination plant selection. Static: nothing moves or fades.
  *
- * Desktop (≥ 1024 px): one row of equal-height panels filling the window height.
- *   Closed panel: code tag, vertical name, active-order count.
- *   Open panel (hovered, otherwise the selected one; flex-grow 1 → 3.2, 500 ms):
- *   name, location, stat boxes, store chips and the "View Plant Orders" button.
- *   Closed content fades out in 120 ms; open content fades in after 180 ms, so text
- *   never squashes during the width animation. Hidden content is visibility:hidden
- *   (not clickable, not tabbable).
- * Selected: navy with white text and a check. Locked (no POs yet): grey, never widens.
- * Click selects, double-click / Enter opens, arrow keys move the selection.
- * Below 1024 px: stacked rows; the selected row expands below itself with stores + button.
- * prefers-reduced-motion: widths and contents switch instantly, colours still fade.
+ * Desktop (≥ 1024 px): five equal fixed-width columns filling the window height,
+ *   each with a code tag, vertical name and active-order count (or Locked · 0 POs).
+ *   The selected column also shows its store chips and the "View plant orders" button
+ *   at the bottom.
+ * Below 1024 px: stacked rows; the selected row shows location, stores and the button.
+ * Selected colour follows the role: navy for admins, emerald for suppliers.
+ * Locked (no POs yet): grey. Click selects, double-click / Enter opens, arrow keys move
+ * the selection.
  */
 export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel }: PlantAccordionShowcaseProps) {
   const { t } = useTranslation("purchaseOrders");
   const cta = ctaLabel ?? t("gateway.ctaDefault");
   const isStacked = !useMediaQuery("(min-width: 1024px)");
-  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const role = useAuthStore((s) => s.user?.role);
+  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
+
+  // Selected-plant colours by role: navy for admins, emerald for suppliers (as in the sidebar).
+  const palette = isAdmin
+    ? {
+        selectedBg: "bg-brand-900",
+        selectedMuted: "text-blue-100",
+        ring: "focus-visible:ring-primary",
+        button: "bg-brand-900 text-white hover:bg-brand-800",
+        buttonOnSelected: "bg-white text-brand-900 hover:bg-blue-50 focus-visible:ring-offset-brand-900",
+        checkText: "text-brand-900",
+      }
+    : {
+        selectedBg: "bg-emerald-600",
+        selectedMuted: "text-emerald-50",
+        ring: "focus-visible:ring-emerald-500",
+        button: "bg-emerald-600 text-white hover:bg-emerald-700",
+        buttonOnSelected: "bg-white text-emerald-700 hover:bg-emerald-50 focus-visible:ring-offset-emerald-600",
+        checkText: "text-emerald-700",
+      };
 
   const plantStats = useMemo(() => {
     const stats: Record<string, PlantStats> = {};
@@ -111,13 +127,9 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
     if (!selectedId || !plantStats[selectedId]?.isUnlocked) setSelectedId(defaultPlantId);
   }, [plantStats, selectedId, defaultPlantId]);
 
-  // The open (widened) panel: the hovered one, otherwise the selected one.
-  const [hoverId, setHoverId] = useState<string | null>(null);
-  const openId = hoverId ?? selectedId;
-
   const panelRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  // Radio-group keyboard behaviour: arrows move the selection (and open that panel),
+  // Radio-group keyboard behaviour: arrows move the selection,
   // Enter opens the plant's orders, Space selects.
   const handleKeyDown = (e: React.KeyboardEvent, plantId: string) => {
     if (e.target !== e.currentTarget) return; // keys on the chips / button inside
@@ -138,7 +150,6 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
     if (unlockedIds.length === 0) return;
     const idx = unlockedIds.indexOf(plantId);
     const next = unlockedIds[(idx + (forward ? 1 : -1) + unlockedIds.length) % unlockedIds.length];
-    setHoverId(null);
     setSelectedId(next);
     panelRefs.current[next]?.focus();
   };
@@ -148,7 +159,7 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
   const codeTag = (code: string, selected: boolean, unlocked: boolean) => (
     <span
       className={cn(
-        "inline-block shrink-0 rounded-md border px-2 py-0.5 font-mono text-xs uppercase tracking-[0.06em] transition-colors duration-200",
+        "inline-block shrink-0 rounded-md border px-2 py-0.5 font-mono text-xs uppercase tracking-[0.06em]",
         selected
           ? "border-white/30 text-white"
           : unlocked
@@ -160,10 +171,11 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
     </span>
   );
 
-  const storeChips = (plantId: string, plantName: string, stores: string[], selected: boolean) =>
+  // Only shown on the selected plant, so always on the coloured background.
+  const storeChips = (plantId: string, plantName: string, stores: string[], centered = false) =>
     stores.length > 0 && (
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className={cn("mr-1 text-xs", selected ? "text-blue-100" : "text-slate-500")}>{t("gateway.stores")}</span>
+      <div className={cn("flex flex-wrap items-center gap-1.5", centered && "justify-center")}>
+        <span className={cn("mr-1 text-xs", palette.selectedMuted)}>{t("gateway.stores")}</span>
         {stores.map((loc) => (
           <button
             key={loc}
@@ -174,12 +186,7 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             title={t("gateway.storeTitle", { plant: plantName, store: loc })}
-            className={cn(
-              "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2",
-              selected
-                ? "border-white/30 text-white hover:bg-white/10 focus-visible:ring-white"
-                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 focus-visible:ring-primary"
-            )}
+            className="cursor-pointer rounded-md border border-white/30 px-2 py-0.5 font-mono text-xs text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             {loc}
           </button>
@@ -187,7 +194,7 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
       </div>
     );
 
-  const openButton = (plantId: string, stats: PlantStats, selected: boolean, fullWidth = false) => (
+  const openButton = (plantId: string, stats: PlantStats, selected: boolean, widthClass: string) => (
     <button
       type="button"
       disabled={!stats.isUnlocked}
@@ -197,19 +204,19 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
       }}
       onDoubleClick={(e) => e.stopPropagation()}
       className={cn(
-        "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-6 font-heading text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-        fullWidth && "w-full sm:w-auto",
+        "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2 text-center font-heading text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+        widthClass,
         !stats.isUnlocked
           ? "cursor-not-allowed bg-slate-200 text-slate-500"
           : selected
-          ? "cursor-pointer bg-white text-brand-900 hover:bg-blue-50 focus-visible:ring-white focus-visible:ring-offset-brand-900"
-          : "cursor-pointer bg-brand-900 text-white hover:bg-brand-800 focus-visible:ring-primary"
+          ? cn("cursor-pointer focus-visible:ring-white", palette.buttonOnSelected)
+          : cn("cursor-pointer", palette.button, palette.ring)
       )}
     >
       {stats.isUnlocked ? (
         <>
           {t("gateway.cta", { label: cta, count: stats.totalOrders })}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </>
       ) : (
         t("gateway.lockedCta")
@@ -218,17 +225,10 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
   );
 
   const checkCircle = (
-    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-brand-900">
+    <span className={cn("inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white", palette.checkText)}>
       <Check className="h-4 w-4" aria-hidden="true" />
     </span>
   );
-
-  // Fade layers: visibility is part of the transition so hidden content can't be clicked / tabbed.
-  const layer = (visible: boolean) =>
-    cn(
-      "transition-[opacity,visibility] motion-reduce:transition-none motion-reduce:delay-0",
-      visible ? "visible opacity-100 duration-200 delay-[180ms]" : "invisible opacity-0 duration-[120ms] delay-0"
-    );
 
   return (
     <div className="w-full space-y-4">
@@ -240,19 +240,16 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
       <div
         role="radiogroup"
         aria-label={t("gateway.selectHeading")}
-        onMouseLeave={() => setHoverId(null)}
         className={cn(
-          "flex w-full overflow-hidden rounded-xl border border-slate-200 bg-white",
-          isStacked ? "flex-col" : "h-[clamp(480px,calc(100vh-172px),760px)] flex-row"
+          "w-full overflow-hidden rounded-xl border border-slate-200 bg-white",
+          isStacked ? "flex flex-col" : "grid h-[clamp(480px,calc(100vh-172px),760px)] grid-cols-5"
         )}
       >
         {plantIds.map((plantId, index) => {
           const plant = KNOWN_PLANTS[plantId];
           const stats = plantStats[plantId] || EMPTY_STATS;
           const isUnlocked = stats.isUnlocked;
-          const isSelected = selectedId === plantId;
-          const isOpen = isUnlocked && openId === plantId;
-          const isHovered = hoverId === plantId;
+          const isSelected = isUnlocked && selectedId === plantId;
 
           const panelProps = {
             ref: (el: HTMLDivElement | null) => {
@@ -272,11 +269,11 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
           };
 
           const tone = isSelected
-            ? "bg-brand-900 text-white focus-visible:ring-white"
+            ? cn(palette.selectedBg, "text-white focus-visible:ring-white")
             : isUnlocked
-            ? cn("text-slate-900 cursor-pointer focus-visible:ring-primary", isHovered ? "bg-slate-50" : "bg-white")
-            : "bg-slate-50 text-slate-400 cursor-not-allowed";
-          const muted = isSelected ? "text-blue-100" : isUnlocked ? "text-slate-500" : "text-slate-400";
+            ? cn("cursor-pointer bg-white text-slate-900 hover:bg-slate-50", palette.ring)
+            : "cursor-not-allowed bg-slate-50 text-slate-400";
+          const muted = isSelected ? palette.selectedMuted : isUnlocked ? "text-slate-500" : "text-slate-400";
 
           /* ── Narrow screens: stacked rows ── */
           if (isStacked) {
@@ -285,7 +282,7 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
                 key={plantId}
                 {...panelProps}
                 className={cn(
-                  "outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset",
+                  "outline-none focus-visible:ring-2 focus-visible:ring-inset",
                   index > 0 && "border-t border-slate-200",
                   tone
                 )}
@@ -310,118 +307,65 @@ export default function PlantAccordionShowcase({ orders, onSelectPlant, ctaLabel
                     </div>
                   )}
                 </div>
-                {isSelected && isUnlocked && (
+                {isSelected && (
                   <div className="space-y-3 px-4 pb-4">
                     <div className={cn("flex items-center gap-1 text-sm", muted)}>
                       <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {t("gateway.locationCountry", { location: plant.location })}
                     </div>
-                    {storeChips(plantId, plant.name, stats.locationsList, true)}
-                    {openButton(plantId, stats, true, true)}
+                    {storeChips(plantId, plant.name, stats.locationsList)}
+                    {openButton(plantId, stats, true, "w-full sm:w-auto")}
                   </div>
                 )}
               </div>
             );
           }
 
-          /* ── Desktop: tall expanding panels ── */
+          /* ── Desktop: five equal static columns ── */
           return (
             <div
               key={plantId}
               {...panelProps}
-              onMouseEnter={() => isUnlocked && setHoverId(plantId)}
-              style={{
-                flexGrow: isOpen ? 3.2 : 1,
-                flexBasis: 0,
-                minWidth: 88,
-                transition: reduceMotion
-                  ? "background-color 200ms, color 200ms"
-                  : `flex-grow 500ms ${EASE_OUT_SOFT}, background-color 200ms, color 200ms`,
-              }}
               className={cn(
-                "relative h-full overflow-hidden outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset",
+                "flex h-full min-w-0 flex-col items-center gap-4 overflow-hidden px-3 py-6 outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset",
                 index > 0 && "border-l border-slate-200",
                 tone
               )}
             >
-              {/* Closed content: code, vertical name, count */}
-              <div
-                aria-hidden={isOpen}
-                className={cn("absolute inset-0 flex flex-col items-center gap-4 px-2 py-6", layer(!isOpen))}
-              >
-                <div className="flex flex-col items-center gap-2">
-                  {codeTag(plant.defaultCode, isSelected, isUnlocked)}
-                  {!isUnlocked && <Lock className="h-4 w-4" aria-hidden="true" />}
-                </div>
-                <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
-                  <span
-                    className="max-h-full font-heading text-sm font-semibold uppercase tracking-[0.12em]"
-                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
-                  >
-                    {shortName(plant.name)}
-                  </span>
-                </div>
-                {isUnlocked ? (
-                  <div
-                    className={cn(
-                      "min-w-[56px] rounded-lg border px-2 py-2 text-center transition-colors duration-200",
-                      isSelected ? "border-white/15 bg-white/10" : "border-slate-200 bg-slate-50"
-                    )}
-                  >
-                    <div className="font-heading text-2xl font-bold leading-none tabular-nums">{stats.totalOrders}</div>
-                    <div className={cn("mt-1 text-xs", muted)}>{t("gateway.activeShort")}</div>
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-center text-xs leading-tight">
-                    <Lock className="mx-auto mb-1 h-4 w-4" aria-hidden="true" />
-                    <div>{t("gateway.locked")}</div>
-                    <div>{t("gateway.zeroPos")}</div>
-                  </div>
-                )}
+              <div className="flex flex-col items-center gap-2">
+                {codeTag(plant.defaultCode, isSelected, isUnlocked)}
+                {!isUnlocked && <Lock className="h-4 w-4" aria-hidden="true" />}
+                {isSelected && checkCircle}
               </div>
-
-              {/* Open content: name, location, stats, stores, button */}
-              {isUnlocked && (
-                <div
-                  aria-hidden={!isOpen}
-                  className={cn("absolute inset-0 flex min-w-[300px] flex-col gap-6 p-8", layer(isOpen))}
+              <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+                <span
+                  className="max-h-full font-heading text-sm font-semibold uppercase tracking-[0.12em]"
+                  style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    {codeTag(plant.defaultCode, isSelected, true)}
-                    {isSelected && checkCircle}
-                  </div>
-
-                  <div className="min-w-0">
-                    <h3 className="break-words font-heading text-3xl font-bold leading-tight xl:text-4xl">{plant.name}</h3>
-                    <p className={cn("mt-2 flex items-center gap-1.5 text-sm", muted)}>
-                      <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {t("gateway.locationCountry", { location: plant.location })}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { label: t("gateway.activeOrders"), value: stats.totalOrders },
-                      { label: t("gateway.readyOrders"), value: stats.readyOrders },
-                      { label: t("gateway.deliveryStores"), value: stats.locationsCount },
-                    ].map((s) => (
-                      <div
-                        key={s.label}
-                        className={cn(
-                          "min-w-0 rounded-lg border p-3 transition-colors duration-200",
-                          isSelected ? "border-white/15 bg-white/10" : "border-slate-200 bg-slate-50"
-                        )}
-                      >
-                        <div className="font-heading text-2xl font-bold leading-none tabular-nums">{s.value}</div>
-                        <div className={cn("mt-1.5 text-xs leading-tight", muted)}>{s.label}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-auto space-y-4">
-                    {storeChips(plantId, plant.name, stats.locationsList, isSelected)}
-                    {openButton(plantId, stats, isSelected)}
-                  </div>
+                  {shortName(plant.name)}
+                </span>
+              </div>
+              {isUnlocked ? (
+                <div
+                  className={cn(
+                    "min-w-[56px] rounded-lg border px-2 py-2 text-center",
+                    isSelected ? "border-white/15 bg-white/10" : "border-slate-200 bg-slate-50"
+                  )}
+                >
+                  <div className="font-heading text-2xl font-bold leading-none tabular-nums">{stats.totalOrders}</div>
+                  <div className={cn("mt-1 text-xs", muted)}>{t("gateway.activeShort")}</div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-center text-xs leading-tight">
+                  <Lock className="mx-auto mb-1 h-4 w-4" aria-hidden="true" />
+                  <div>{t("gateway.locked")}</div>
+                  <div>{t("gateway.zeroPos")}</div>
+                </div>
+              )}
+              {isSelected && (
+                <div className="w-full space-y-3">
+                  {storeChips(plantId, plant.name, stats.locationsList, true)}
+                  {openButton(plantId, stats, true, "w-full")}
                 </div>
               )}
             </div>

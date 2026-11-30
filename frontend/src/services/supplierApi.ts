@@ -25,6 +25,8 @@ export interface SupplierCreateParams {
 /** POST /suppliers response: the supplier plus its one-time temporary password. */
 export type CreatedSupplier = SupplierItem & {
   temporary_password: string;
+  /** PORTAL_URL from the backend .env; the same link the welcome email uses. */
+  portal_url?: string;
   credentials_emailed?: boolean;
   linked_pos?: number;
 };
@@ -54,6 +56,7 @@ export interface SupplierCredentials {
   email: string;
   username: string;
   temporary_password: string;
+  portal_url?: string;
   requires_password_change: boolean;
   credentials_emailed: boolean;
   message: string;
