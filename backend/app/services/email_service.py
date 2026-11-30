@@ -24,8 +24,7 @@ from app.models.purchase_order import PurchaseOrder
 from app.models.po_history import POHistory
 from app.models.parsed_data import ParsedData
 from app.models.email_attachment import EmailAttachment
-from app.models.supplier import Supplier
-from app.services import notification_service
+from app.services import notification_service, supplier_onboarding
 from app.models.po_history import POHistory
 from app.email.mime_decoder import DecodedEmail
 from app.email.classifier import ClassificationResult
@@ -373,38 +372,13 @@ async def save_purchase_order(
             except (ValueError, TypeError):
                 pass
 
-    # Resolve supplier if not explicitly passed
+    # Resolve supplier if not explicitly passed. Suppliers are onboarded only by an
+    # admin: an unknown code saves the PO with supplier_id=None (code kept in
+    # extra_data["supplier_code"]) and onboarding that code later links it.
     resolved_supplier_id = supplier_id
+    unknown_supplier_code: Optional[str] = None
     if not resolved_supplier_id and parsed_po.supplier_code:
-        supp_clean = str(parsed_po.supplier_code).lstrip("0")
-        supp_stmt = select(Supplier).where(
-            (Supplier.supplier_code == parsed_po.supplier_code) |
-            (Supplier.supplier_code == supp_clean)
-        )
-        supp_res = await db.execute(supp_stmt)
-        supp = supp_res.scalar_one_or_none()
-        # Assemble accurate physical supplier address
-        addr_parts = []
-        if parsed_po.address:
-            clean_addr = parsed_po.address.strip().rstrip(",")
-            if not any(bp in clean_addr.lower() for bp in ["omega line", "sirio", "alpha apparel", "benji", "vavuniya"]):
-                addr_parts.append(clean_addr)
-        if parsed_po.city and parsed_po.city.strip().upper() not in ["", "ZZZ"]:
-            addr_parts.append(parsed_po.city.strip())
-        if parsed_po.zipcode and parsed_po.zipcode.strip() not in ["", "0", "0000", "ZZZ"]:
-            addr_parts.append(parsed_po.zipcode.strip())
-        full_supp_address = ", ".join(addr_parts) if addr_parts else None
-
-        supplier_email_val = (
-            parsed_po.supplier_email.strip().lower()
-            if getattr(parsed_po, "supplier_email", None)
-            else f"supplier_{supp_clean or 'unknown'}@oniverse.local"
-        )
-        supplier_contact = (
-            getattr(parsed_po, "partner_contact", None)
-            or None
-        )
-
+        supp = await supplier_onboarding.find_supplier_by_code(db, str(parsed_po.supplier_code))
         if supp:
             resolved_supplier_id = supp.id
             if (not supp.name or supp.name.startswith("Supplier ")) and parsed_po.supplier_name:
@@ -412,21 +386,7 @@ async def save_purchase_order(
             if parsed_po.country and (not supp.country or (supp.country == "Sri Lanka" and parsed_po.country != "Sri Lanka")):
                 supp.country = parsed_po.country.strip()
         else:
-            new_supp = Supplier(
-                supplier_code=parsed_po.supplier_code,
-                name=parsed_po.supplier_name.strip() if parsed_po.supplier_name else f"Supplier {parsed_po.supplier_code}",
-                email=f"supplier_{supp_clean or 'partner'}@supplier.local",
-                country=parsed_po.country.strip() if parsed_po.country else "Sri Lanka",
-            )
-            db.add(new_supp)
-            await db.flush()
-            resolved_supplier_id = new_supp.id
-            await notification_service.notify_admins(
-                db,
-                "SUPPLIER_AUTO_DETECTED",
-                params={"name": new_supp.name, "code": new_supp.supplier_code},
-                link="/suppliers",
-            )
+            unknown_supplier_code = str(parsed_po.supplier_code).strip()
 
     # Filter out any non-positive line items
     active_line_items = [li for li in parsed_po.line_items if getattr(li, "quantity", 0) > 0]
@@ -479,6 +439,7 @@ async def save_purchase_order(
         "contact_email": getattr(parsed_po, "contact_email", "") or "",
         "notations": notations_str,
         "items": items_data,
+        "supplier_code": str(parsed_po.supplier_code or "").strip(),
     }
 
     # Check if PO already exists (check clean_po and common variations)
@@ -599,6 +560,12 @@ async def save_purchase_order(
         logger.info("Created PO: %s (v%d)", po.po_number, po.version)
 
     await db.flush()
+
+    # Admin: a PO arrived for a supplier code nobody has onboarded yet
+    if unknown_supplier_code and not po.supplier_id:
+        await supplier_onboarding.notify_not_onboarded(
+            db, unknown_supplier_code, name=parsed_po.supplier_name, po_number=po.po_number
+        )
 
     # Supplier: new PO received / PO updated (never breaks ingestion)
     if po.supplier_id and (is_new_po or po_changed):
