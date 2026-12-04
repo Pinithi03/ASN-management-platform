@@ -4,15 +4,19 @@ Emails API endpoints (Presentation Layer).
 Provides:
   - GET    /              — List emails with filters & pagination
   - GET    /stats         — Email processing statistics
-  - POST   /upload        — Upload .eml file for parsing
-  - GET    /test-pipeline — Test IMAP→parse→DB pipeline
-  - GET    /test-poll     — Trigger Celery poll task
+  - POST   /upload        — Upload .eml file for parsing (admin)
+  - POST   /sync          — Fetch new emails from IMAP now (admin; the inbox Sync button)
+  - GET    /test-pipeline — Same as /sync (admin; 404 in production)
+  - GET    /test-poll     — Trigger Celery poll task (admin; 404 in production)
   - GET    /{email_id}    — Email detail + bodies, attachments, parsed data
   - GET    /{email_id}/attachments/{attachment_id} — Download stored file
-  - PATCH  /{email_id}    — Update email status/fields
+  - PATCH  /{email_id}    — Update email status/fields (admin)
   - POST   /{email_id}/approve   — Approve a reviewed email
   - POST   /{email_id}/reject    — Reject with reason
-  - POST   /{email_id}/reprocess — Re-run through pipeline
+  - POST   /{email_id}/reprocess — Re-run through pipeline (admin)
+
+Suppliers only see emails assigned to them or that one of their POs came from;
+anything else answers 404.
 """
 
 from __future__ import annotations
@@ -33,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import CodedHTTPException
-from app.api.v1.deps import CurrentUser, get_current_user
+from app.api.v1.deps import CurrentUser, get_current_user, is_admin, require_admin
 from app.db.session import get_db
 from app.models.email_attachment import EmailAttachment
 from app.models.email_message import EmailRecord
@@ -400,7 +404,7 @@ async def email_stats(
 
 # ─── POST /upload — Upload .eml File ────────────────────────────
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(require_admin)])
 async def upload_email(
     file: UploadFile = File(...),
     company_id: Optional[str] = Query(None),
@@ -477,12 +481,34 @@ async def upload_email(
 
 # ─── GET /test-pipeline — Test Full Pipeline ────────────────────
 
-@router.get("/test-pipeline")
+def _not_in_production() -> None:
+    """Developer tools answer 404 in production."""
+    if (get_settings().ENVIRONMENT or "").lower() == "production":
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+# ─── POST /sync — Fetch New Emails Now ───────────────────────────
+
+@router.post("/sync", dependencies=[Depends(require_admin)])
+async def sync_mailbox(
+    company_id: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch new order emails from the IMAP mailbox now (the inbox's Sync button)."""
+    return await _run_mailbox_sync(db, company_id)
+
+
+@router.get("/test-pipeline", dependencies=[Depends(_not_in_production), Depends(require_admin)])
 async def test_pipeline(
     company_id: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
-    """Test the full IMAP → parse → DB pipeline (no Celery)."""
+    """Developer tool: same as POST /sync. Not available in production."""
+    return await _run_mailbox_sync(db, company_id)
+
+
+async def _run_mailbox_sync(db: AsyncSession, company_id: Optional[str]) -> dict:
+    """The full IMAP → parse → DB pipeline (no Celery)."""
     from app.email.imap_client import IMAPClient, IMAPConfig
     from app.email.mime_decoder import decode
     from app.email.classifier import classify, validate_order_email
@@ -583,7 +609,7 @@ async def test_pipeline(
 
 # ─── GET /test-poll — Trigger Celery Task ────────────────────────
 
-@router.get("/test-poll")
+@router.get("/test-poll", dependencies=[Depends(_not_in_production), Depends(require_admin)])
 async def test_poll():
     """Trigger the Celery email polling task."""
     try:
@@ -592,6 +618,29 @@ async def test_poll():
         return {"status": "queued", "task_id": str(task.id)}
     except Exception as e:
         return {"status": "error", "detail": str(e)}
+
+
+async def _may_open_email(db: AsyncSession, user: CurrentUser, record: EmailRecord) -> bool:
+    """
+    Admins may open every email. A supplier may open an email assigned to it, or one
+    that one of its POs came from (emails stay unassigned when the supplier was
+    onboarded after the PO arrived). Unassigned emails with no PO of theirs: no.
+    """
+    if is_admin(user):
+        return True
+    if not user.supplier_id:
+        return False
+    if record.supplier_id == user.supplier_id:
+        return True
+    linked = await db.execute(
+        select(PurchaseOrder.id)
+        .where(
+            PurchaseOrder.source_email_id == record.id,
+            PurchaseOrder.supplier_id == user.supplier_id,
+        )
+        .limit(1)
+    )
+    return linked.first() is not None
 
 
 # ─── GET /{email_id} — Email Detail ─────────────────────────────
@@ -615,10 +664,8 @@ async def get_email(
     if not record:
         raise CodedHTTPException(code="EMAIL_NOT_FOUND", status_code=404, detail="Email not found")
 
-    if current_user.role == UserRole.SUPPLIER:
-        # Verify supplier owns this email
-        if record.supplier_id and current_user.supplier_id and record.supplier_id != current_user.supplier_id:
-            raise CodedHTTPException(code="EMAIL_ACCESS_DENIED", status_code=403, detail="Access denied to this email")
+    if not await _may_open_email(db, current_user, record):
+        raise CodedHTTPException(code="EMAIL_NOT_FOUND", status_code=404, detail="Email not found")
 
     pd_result = await db.execute(
         select(ParsedData)
@@ -701,10 +748,15 @@ async def get_email(
 async def download_email_attachment(
     email_id: UUID,
     attachment_id: UUID,
+    current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Return a stored attachment (or the original .eml) from MinIO."""
     from app.storage.minio_client import download_attachment
+
+    record = (await db.execute(select(EmailRecord).where(EmailRecord.id == email_id))).scalar_one_or_none()
+    if not record or not await _may_open_email(db, current_user, record):
+        raise CodedHTTPException(code="ATTACHMENT_NOT_FOUND", status_code=404, detail="Attachment not found")
 
     result = await db.execute(
         select(EmailAttachment).where(
@@ -741,7 +793,7 @@ async def download_email_attachment(
 
 # ─── PATCH /{email_id} — Update Email ───────────────────────────
 
-@router.patch("/{email_id}")
+@router.patch("/{email_id}", dependencies=[Depends(require_admin)])
 async def update_email(
     email_id: UUID,
     body: EmailUpdateRequest,
@@ -770,7 +822,7 @@ async def update_email(
 
 # ─── POST /{email_id}/reprocess — Re-run Pipeline ───────────────
 
-@router.post("/{email_id}/reprocess")
+@router.post("/{email_id}/reprocess", dependencies=[Depends(require_admin)])
 async def reprocess_email(
     email_id: UUID,
     db: AsyncSession = Depends(get_db),

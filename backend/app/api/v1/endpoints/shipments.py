@@ -67,7 +67,7 @@ def _shipment_not_found() -> CodedHTTPException:
 
 
 async def _check_pos_for_supplier(db: AsyncSession, user: CurrentUser, po_numbers) -> None:
-    """A supplier may only use its own POs (or POs not assigned to any supplier yet)."""
+    """A supplier may only use its own POs; POs not assigned to any supplier are refused too."""
     numbers = sorted({str(n).strip() for n in (po_numbers or []) if n and str(n).strip()})
     if is_admin(user) or not numbers:
         return
@@ -75,7 +75,7 @@ async def _check_pos_for_supplier(db: AsyncSession, user: CurrentUser, po_number
         select(PurchaseOrder.po_number, PurchaseOrder.supplier_id).where(PurchaseOrder.po_number.in_(numbers))
     )
     for po_number, owner in rows.all():
-        if owner is not None and owner != user.supplier_id:
+        if owner is None or owner != user.supplier_id:
             raise CodedHTTPException(code="PO_NOT_FOUND", status_code=404, detail=f"Purchase order {po_number} not found")
 
 
