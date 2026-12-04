@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { emailApi } from "@/services/emailApi";
+import { useAuthStore } from "@/store/authStore";
 import type { EmailAttachment, ParsedData } from "@/types/email";
 import type { EmailsResources } from "@/i18n/resources";
 import { formatDate as formatLocalDate, formatNumber } from "@/i18n/format";
@@ -494,6 +495,8 @@ export default function EmailDetailPage() {
   const { t } = useTranslation("emails");
   const { emailId = "" } = useParams<{ emailId: string }>();
   const queryClient = useQueryClient();
+  const role = useAuthStore((s) => s.user?.role);
+  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
   const [bodyTab, setBodyTab] = useState<BodyTab | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -611,7 +614,7 @@ export default function EmailDetailPage() {
                 {t("detail.downloadEml")}
               </button>
             )}
-            {email.status === "ERROR" && (
+            {isAdmin && email.status === "ERROR" && (
               <button
                 onClick={() => reprocessMutation.mutate()}
                 disabled={reprocessMutation.isPending}

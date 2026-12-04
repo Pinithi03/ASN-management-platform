@@ -65,7 +65,7 @@ export default function EmailInbox() {
     setIsSyncing(true);
     setSyncMessage(null);
     try {
-      const res = (await emailApi.testPipeline("00000000-0000-0000-0000-000000000001")) as {
+      const res = (await emailApi.sync("00000000-0000-0000-0000-000000000001")) as {
         emails_processed?: number;
       };
       const count = res?.emails_processed ?? 0;
@@ -116,7 +116,8 @@ export default function EmailInbox() {
           icon: <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />,
           tone: "success",
         }}
-        actions={
+        // Sync is admin-only; suppliers rely on the automatic sync shown in the badge.
+        actions={isAdmin ? (
         <button
           onClick={handleSyncMailbox}
           disabled={isSyncing}
@@ -129,7 +130,7 @@ export default function EmailInbox() {
           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
           {isSyncing ? t("emails:inbox.syncing") : t("emails:inbox.sync")}
         </button>
-        }
+        ) : undefined}
       />
 
       {syncMessage && (
