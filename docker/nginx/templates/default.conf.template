@@ -1,0 +1,137 @@
+# ============================================================
+# Nginx Reverse Proxy — ANS Management Platform (production, HTTPS)
+# ============================================================
+# Used only by docker-compose.prod.yml. At start the nginx image fills in
+# ${DOMAIN} (and nothing else) and writes /etc/nginx/conf.d/default.conf.
+# Development keeps using docker/nginx/nginx.conf (plain HTTP).
+#
+# Certificates: Let's Encrypt in /etc/letsencrypt/live/${DOMAIN}/
+# (first one from scripts/init-letsencrypt.sh, renewed by the certbot service).
+# ============================================================
+
+upstream backend_api {
+    server backend:8000;
+}
+
+upstream frontend_app {
+    server frontend:80;
+}
+
+upstream keycloak_server {
+    server keycloak:8080;
+}
+
+server_tokens off;
+
+# ── HTTP: Let's Encrypt challenges, everything else → HTTPS ──
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location /nginx-health {
+        access_log off;
+        return 200 "OK\n";
+        add_header Content-Type text/plain;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# ── HTTPS ────────────────────────────────────────────────────
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Security headers
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # API proxy
+    location /api/ {
+        proxy_pass http://backend_api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
+
+        # Timeouts
+        proxy_connect_timeout 30s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+
+        # File upload limit (for email attachments)
+        client_max_body_size 50M;
+    }
+
+    # Keycloak: login pages, tokens, account pages.
+    # No trailing slash on proxy_pass, so the /auth prefix is kept
+    # (Keycloak runs with KC_HTTP_RELATIVE_PATH=/auth).
+    location /auth/ {
+        proxy_pass http://keycloak_server;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+        proxy_set_header X-Forwarded-Port  $server_port;
+        # Keycloak sends large headers/cookies during login
+        proxy_buffer_size 128k;
+        proxy_buffers 4 256k;
+        proxy_busy_buffers_size 256k;
+    }
+
+    # Keycloak admin console + admin API, and the master (admin) realm's login:
+    # never public. Admins use the SSH tunnel to 127.0.0.1:8080 (docs/deployment.md).
+    # The backend calls Keycloak directly on the Docker network, so it is not affected.
+    location /auth/admin/ {
+        deny all;
+    }
+
+    location /auth/realms/master/ {
+        deny all;
+    }
+
+    # WebSocket support (for real-time notifications)
+    location /ws/ {
+        proxy_pass http://backend_api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Frontend (SPA)
+    location / {
+        proxy_pass http://frontend_app;
+        proxy_set_header Host $host;
+    }
+
+    # Health check endpoint
+    location /nginx-health {
+        access_log off;
+        return 200 "OK\n";
+        add_header Content-Type text/plain;
+    }
+}
