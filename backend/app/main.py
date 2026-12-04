@@ -153,14 +153,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 def create_app() -> FastAPI:
     """Application factory — creates and configures the FastAPI app."""
     settings = get_settings()
+    # API docs list every endpoint: only outside production.
+    show_docs = (settings.ENVIRONMENT or "").lower() != "production"
 
     app = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         description="Email Automation & ASN Platform",
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if show_docs else None,
+        redoc_url="/redoc" if show_docs else None,
+        openapi_url="/openapi.json" if show_docs else None,
         lifespan=lifespan,
     )
 
