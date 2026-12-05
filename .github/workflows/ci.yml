@@ -68,6 +68,7 @@ jobs:
         env:
           DATABASE_URL: postgresql+asyncpg://test_user:test_pass@localhost:5432/ans_test
           REDIS_URL: redis://localhost:6379/0
+          SECRET_KEY: ci-only-test-secret-key
 
   frontend-lint:
     name: Frontend — Lint & Type Check

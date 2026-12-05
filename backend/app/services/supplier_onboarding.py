@@ -17,6 +17,7 @@ from typing import Optional
 from sqlalchemy import String, and_, func, literal_column, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.email_message import EmailRecord
 from app.models.notification import Notification
 from app.models.purchase_order import PurchaseOrder
 from app.models.supplier import Supplier
@@ -98,7 +99,10 @@ def _po_supplier_code():
 
 
 async def link_unassigned_pos(db: AsyncSession, supplier: Supplier) -> int:
-    """Attach POs saved without a supplier (unknown code at ingest) to `supplier`. Returns the count."""
+    """
+    Attach POs saved without a supplier (unknown code at ingest) to `supplier`, and the
+    unassigned emails they came from, so the supplier can open them. Returns the PO count.
+    """
     stmt = (
         update(PurchaseOrder)
         .where(
@@ -111,7 +115,20 @@ async def link_unassigned_pos(db: AsyncSession, supplier: Supplier) -> int:
         .execution_options(synchronize_session=False)
     )
     result = await db.execute(stmt)
-    return int(result.rowcount or 0)
+    linked = int(result.rowcount or 0)
+    if linked:
+        await db.execute(
+            update(EmailRecord)
+            .where(
+                EmailRecord.supplier_id.is_(None),
+                EmailRecord.id.in_(
+                    select(PurchaseOrder.source_email_id).where(PurchaseOrder.supplier_id == supplier.id)
+                ),
+            )
+            .values(supplier_id=supplier.id)
+            .execution_options(synchronize_session=False)
+        )
+    return linked
 
 
 async def notify_not_onboarded(db: AsyncSession, code: str, *, name: Optional[str], po_number: str) -> None:

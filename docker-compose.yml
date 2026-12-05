@@ -174,6 +174,7 @@ services:
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
       # Supplier login link in the welcome email and the admin login dialog
       PORTAL_URL: ${PORTAL_URL:?Set PORTAL_URL in .env}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       ENVIRONMENT: production
     depends_on:
       postgres:
@@ -208,6 +209,7 @@ services:
       IMAP_USE_SSL: ${IMAP_USE_SSL:-true}
       DEFAULT_COMPANY_ID: ${DEFAULT_COMPANY_ID:-}
       EMAIL_POLL_INTERVAL: ${EMAIL_POLL_INTERVAL_SECONDS:-120}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
     healthcheck:
       disable: true
     depends_on:
@@ -232,6 +234,7 @@ services:
       CELERY_BROKER_URL: amqp://${RABBITMQ_USER:-ans_rabbit}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       EMAIL_POLL_INTERVAL: ${EMAIL_POLL_INTERVAL_SECONDS:-120}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
     healthcheck:
       disable: true
     depends_on:

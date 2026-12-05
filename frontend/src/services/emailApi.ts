@@ -66,9 +66,9 @@ export const emailApi = {
     return data;
   },
 
-  /** Trigger test pipeline (IMAP → parse → DB) */
-  testPipeline: async (companyId: string): Promise<unknown> => {
-    const { data } = await api.get("/emails/test-pipeline", {
+  /** Fetch new emails from the mailbox now (IMAP → parse → DB). Admin only. */
+  sync: async (companyId: string): Promise<unknown> => {
+    const { data } = await api.post("/emails/sync", null, {
       params: { company_id: companyId },
       timeout: 120000,
     });

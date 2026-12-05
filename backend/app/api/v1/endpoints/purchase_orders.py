@@ -24,7 +24,7 @@ from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import CodedHTTPException
-from app.api.v1.deps import CurrentUser, UserRole, get_current_user
+from app.api.v1.deps import CurrentUser, UserRole, get_current_user, owns_record, require_admin
 from app.db.session import get_db
 from app.models.email_message import EmailRecord
 from app.models.po_history import POHistory
@@ -331,7 +331,7 @@ async def po_stats(
     )
 
 
-@router.post("/sync-statuses")
+@router.post("/sync-statuses", dependencies=[Depends(require_admin)])
 async def sync_po_statuses(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     """Manually trigger recalculation and update of all PO statuses based on existing shipments."""
     from app.services.po_service import update_po_statuses
@@ -423,6 +423,7 @@ async def list_open_po_lines(
 @router.get("/{po_id}", response_model=PODetailResponse)
 async def get_purchase_order(
     po_id: UUID,
+    current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Get purchase order detail with linked source email info and revision history."""
@@ -430,7 +431,8 @@ async def get_purchase_order(
         select(PurchaseOrder).where(PurchaseOrder.id == po_id)
     )
     po = result.scalar_one_or_none()
-    if not po:
+    # A supplier only sees its own POs; anything else looks like it does not exist.
+    if not po or not owns_record(current_user, po.supplier_id):
         raise CodedHTTPException(code="PO_NOT_FOUND", status_code=404, detail="Purchase order not found")
 
     # Get source email subject if linked
@@ -534,7 +536,7 @@ async def get_purchase_order(
 
 # ─── PATCH /{po_id} — Update PO ─────────────────────────────────
 
-@router.patch("/{po_id}")
+@router.patch("/{po_id}", dependencies=[Depends(require_admin)])
 async def update_purchase_order(
     po_id: UUID,
     body: POUpdateRequest,

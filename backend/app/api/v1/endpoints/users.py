@@ -15,10 +15,12 @@ from pydantic import BaseModel
 from sqlalchemy import select, or_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.deps import require_admin
 from app.db.session import get_db
 from app.models.user import User
 
-router = APIRouter()
+# User management is for admins only: every route below requires the "*" permission.
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 # Default primary company ID for single-tenant / primary plant
 PRIMARY_COMPANY_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
