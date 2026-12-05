@@ -140,13 +140,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as exc:
         print(f"Warning: Could not auto-sync PO statuses: {exc}")
 
-    # Start continuous background IMAP email poller
-    poller_task = asyncio.create_task(_continuous_imap_poller())
+    # In-process IMAP poller for development only. In production Celery beat is the
+    # only mailbox poller (a second one would fetch the same emails twice).
+    poller_task = None
+    if (settings.ENVIRONMENT or "").lower() != "production":
+        poller_task = asyncio.create_task(_continuous_imap_poller())
 
     try:
         yield
     finally:
-        poller_task.cancel()
+        if poller_task is not None:
+            poller_task.cancel()
         print("Shutting down...")
 
 
