@@ -149,7 +149,7 @@ async def records():
 
     po_a, po_b, po_unassigned = po(a, email_from_a_po), po(b), po(None)
     attachment_b = EmailAttachment(
-        id=uuid.uuid4(), email_record_id=email_b.id, filename="po.xml", minio_key="test/po.xml"
+        id=uuid.uuid4(), company_id=company.id, email_record_id=email_b.id, filename="po.xml", minio_key="test/po.xml"
     )
 
     async with async_session_factory() as db:
