@@ -30,11 +30,12 @@ def _get_admin_token() -> str:
     settings = get_settings()
     token_url = f"{settings.KEYCLOAK_INTERNAL_URL.rstrip('/')}/realms/master/protocol/openid-connect/token"
 
+    service_user, service_password = settings.keycloak_service_credentials
     payload = {
         "grant_type": "password",
         "client_id": "admin-cli",
-        "username": settings.KC_BOOTSTRAP_ADMIN_USERNAME,
-        "password": settings.KC_BOOTSTRAP_ADMIN_PASSWORD,
+        "username": service_user,
+        "password": service_password,
     }
 
     with httpx.Client(timeout=15.0) as client:
