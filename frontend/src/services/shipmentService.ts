@@ -307,32 +307,16 @@ export const shipmentService = {
   async getDispatchSettings(): Promise<{
     recipient_email: string;
     default_email: string;
-    smtp_host?: string;
-    smtp_port?: number;
-    smtp_username?: string;
-    smtp_from_address?: string;
-    smtp_use_tls?: boolean;
-    smtp_password_set?: boolean;
   }> {
     const res = await api.get("/asn/dispatch-settings");
     return res.data;
   },
 
   /**
-   * Update configured IUNGO / EDI dispatch recipient email and optional outbound SMTP settings.
+   * Set the IUNGO / EDI address ASN XML emails are sent to (admin only).
    */
   async updateDispatchSettings(
-    payload:
-      | string
-      | {
-          recipient_email: string;
-          smtp_host?: string;
-          smtp_port?: number | string;
-          smtp_username?: string;
-          smtp_password?: string;
-          smtp_from_address?: string;
-          smtp_use_tls?: boolean;
-        }
+    payload: string | { recipient_email: string }
   ): Promise<{ success: boolean; message: string; recipient_email: string }> {
     const body = typeof payload === "string" ? { recipient_email: payload } : payload;
     const res = await api.post("/asn/dispatch-settings", body);
