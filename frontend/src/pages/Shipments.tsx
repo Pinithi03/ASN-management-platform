@@ -572,7 +572,7 @@ function WebPackingWizard({
   const isOnline = useNetworkStatus();
 
   const [showConfirmDispatch, setShowConfirmDispatch] = useState(false);
-  const [dispatchEmail, setDispatchEmail] = useState(() => localStorage.getItem("asn_iungo_dispatch_recipient") || "edi@orders.buyer.org");
+  const [dispatchEmail, setDispatchEmail] = useState(() => localStorage.getItem("asn_iungo_dispatch_recipient") || "");
 
   useEffect(() => {
     shipmentService
@@ -2707,7 +2707,7 @@ function WebPackingWizard({
                     value={dispatchEmail}
                     readOnly={user?.role === "SUPPLIER"}
                     onChange={(e) => setDispatchEmail(e.target.value)}
-                    placeholder="edi@orders.buyer.org"
+                    placeholder="IUNGO dispatch email"
                     className="w-full bg-transparent text-slate-800 font-mono font-semibold text-xs focus:outline-none read-only:cursor-default"
                   />
                 </div>
@@ -2897,7 +2897,7 @@ function ExcelPackingWorkflow({
   const [createdResponse, setCreatedResponse] = useState<CreateShipmentResponse | null>(null);
   const [showConfirmExcelDispatch, setShowConfirmExcelDispatch] = useState(false);
   const [excelDispatchEmail, setExcelDispatchEmail] = useState<string>(
-    () => localStorage.getItem("asn_iungo_dispatch_recipient") || "edi@orders.buyer.org"
+    () => localStorage.getItem("asn_iungo_dispatch_recipient") || ""
   );
 
   useEffect(() => {
@@ -4227,7 +4227,7 @@ function ExcelPackingWorkflow({
                     value={excelDispatchEmail}
                     readOnly={user?.role === "SUPPLIER"}
                     onChange={(e) => setExcelDispatchEmail(e.target.value)}
-                    placeholder="edi@orders.buyer.org"
+                    placeholder="IUNGO dispatch email"
                     className="w-full bg-transparent text-slate-800 font-mono font-semibold text-xs focus:outline-none read-only:cursor-default"
                   />
                 </div>

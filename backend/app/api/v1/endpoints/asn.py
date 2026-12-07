@@ -37,6 +37,8 @@ from app.services.asn_xml_generator_service import (
     get_asn_xml_filename,
     validate_asn_xml,
 )
+from app.core.crypto import encrypt_secret
+from app.services.dispatch_settings import company_smtp_config, dispatch_recipient, first_company
 from app.services.email_sender import send_asn_dispatch_email
 from app.services import notification_service
 
@@ -96,16 +98,17 @@ async def get_dispatch_settings(
     db: AsyncSession = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """Get the configured IUNGO / EDI dispatch recipient email and outbound SMTP settings."""
-    stmt = select(Company).limit(1)
-    res = await db.execute(stmt)
-    comp = res.scalar_one_or_none()
-    recipient = comp.settings.get("iungo_dispatch_email") if comp and comp.settings else None
+    """
+    The configured IUNGO / EDI dispatch recipient (empty if no admin has set one)
+    and, for admins, the outbound SMTP override. The password itself is never returned.
+    """
+    comp = await first_company(db)
+    recipient = dispatch_recipient(comp) or ""
     if not is_admin(current_user):
-        return {"recipient_email": recipient or "edi@orders.buyer.org", "default_email": "edi@orders.buyer.org"}
+        return {"recipient_email": recipient, "default_email": ""}
     return {
-        "recipient_email": recipient or "edi@orders.buyer.org",
-        "default_email": "edi@orders.buyer.org",
+        "recipient_email": recipient,
+        "default_email": "",
         "smtp_host": (comp.smtp_host if comp else None) or "",
         "smtp_port": (comp.smtp_port if comp and comp.smtp_port else 587),
         "smtp_username": (comp.smtp_username if comp else None) or "",
@@ -143,7 +146,7 @@ async def update_dispatch_settings(
         if "smtp_username" in payload and payload.get("smtp_username") is not None:
             comp.smtp_username = str(payload.get("smtp_username") or "").strip() or None
         if "smtp_password" in payload and payload.get("smtp_password"):
-            comp.smtp_password = str(payload.get("smtp_password")).strip()
+            comp.smtp_password = encrypt_secret(str(payload.get("smtp_password")).strip())
         if "smtp_from_address" in payload and payload.get("smtp_from_address") is not None:
             comp.smtp_from_address = str(payload.get("smtp_from_address") or "").strip() or None
         if "smtp_use_tls" in payload and payload.get("smtp_use_tls") is not None:
@@ -402,8 +405,10 @@ async def send_asn_xml(
             shipment_num = shp.shipment_number
             shp.status = ShipmentStatus.XML_SENT.value
 
-    # Look up configured recipient email and optional SMTP config from Company settings
-    to_email = (recipient_email or "").strip() or None
+    # Look up configured recipient email and optional SMTP config from Company settings.
+    # Only an admin may send to a different address; a supplier's ASN always goes to the
+    # configured IUNGO mailbox, whatever the browser sends.
+    to_email = ((recipient_email or "").strip() or None) if is_admin(current_user) else None
     comp_stmt = select(Company).where(Company.id == r.company_id)
     comp_res = await db.execute(comp_stmt)
     comp = comp_res.scalar_one_or_none()
@@ -412,10 +417,13 @@ async def send_asn_xml(
         comp = comp_res.scalar_one_or_none()
 
     if not to_email:
-        if comp and comp.settings and comp.settings.get("iungo_dispatch_email"):
-            to_email = comp.settings.get("iungo_dispatch_email")
-        else:
-            to_email = "edi@orders.buyer.org"
+        to_email = dispatch_recipient(comp)
+    if not to_email:
+        raise CodedHTTPException(
+            code="DISPATCH_EMAIL_NOT_CONFIGURED",
+            status_code=400,
+            detail="No IUNGO dispatch email is configured. An admin must set it on the Settings page.",
+        )
 
     # Extract PackingSlipNumber, DeliveryDate, and PartnerId directly from the XML being dispatched
     xml_meta = extract_asn_xml_metadata(r.xml_content or "")
@@ -437,16 +445,7 @@ async def send_asn_xml(
     r.status = ASNStatus.XML_SENT.value
     r.sent_at = now_utc
 
-    smtp_cfg = None
-    if comp and comp.smtp_host:
-        smtp_cfg = {
-            "smtp_host": comp.smtp_host,
-            "smtp_port": comp.smtp_port,
-            "smtp_username": comp.smtp_username,
-            "smtp_password": comp.smtp_password,
-            "smtp_from_address": comp.smtp_from_address,
-            "smtp_use_tls": comp.smtp_use_tls,
-        }
+    smtp_cfg = company_smtp_config(comp)
 
     # Send the actual email via SMTP with XML attachment (isolated from EmailRecord inbox)
     email_dispatched = False

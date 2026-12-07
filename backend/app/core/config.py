@@ -81,9 +81,21 @@ class Settings(BaseSettings):
         """JWKS endpoint — fetched over the internal network in Docker."""
         return f"{self.KEYCLOAK_INTERNAL_URL}/realms/{self.KEYCLOAK_REALM}/protocol/openid-connect/certs"
 
-    # Keycloak Admin Credentials
+    # Keycloak service account the backend uses to create/disable supplier logins
+    # (master realm, password grant via admin-cli, no OTP). In production this is a
+    # dedicated user with only oniverse-realm manage-users/view-users/query-users/
+    # query-groups/view-realm roles. Falls back to the KC_BOOTSTRAP_* values, which
+    # is fine for local dev where the bootstrap admin still exists.
+    KEYCLOAK_ADMIN_SERVICE_USER: str = ""
+    KEYCLOAK_ADMIN_SERVICE_PASSWORD: str = ""
     KC_BOOTSTRAP_ADMIN_USERNAME: str = "admin"
     KC_BOOTSTRAP_ADMIN_PASSWORD: str = "DevKcAdmin#2026"
+
+    @property
+    def keycloak_service_credentials(self) -> tuple[str, str]:
+        if self.KEYCLOAK_ADMIN_SERVICE_USER:
+            return self.KEYCLOAK_ADMIN_SERVICE_USER, self.KEYCLOAK_ADMIN_SERVICE_PASSWORD
+        return self.KC_BOOTSTRAP_ADMIN_USERNAME, self.KC_BOOTSTRAP_ADMIN_PASSWORD
     PORTAL_URL: str = "http://localhost:3000"
 
     # Outbound SMTP Email Settings
