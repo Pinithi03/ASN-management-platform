@@ -2,17 +2,16 @@
 // frontend/src/pages/Settings.tsx
 //
 // Everything on this page is real:
-//  • Organisation  — companies from the database (read-only)
 //  • Email Engine  — the inbound mailbox the poller reads (read-only, from the
 //                    server .env) with a live IMAP test; the IUNGO dispatch
 //                    address + optional SMTP override (saved) with a live SMTP test
-//  • System Health — live checks of every backing service
+//  • System Health — live checks of every backing service, re-run every 30 s
+//                    while the tab is open; failures are shown with the real error
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
-  Building2,
   CheckCircle2,
   Inbox,
   Mail,
@@ -28,7 +27,9 @@ import { settingsApi, type ConnectionTestResult, type HealthCheck, type Settings
 import { getErrorMessage } from "@/services/apiError";
 import PageHeader from "@/components/ui/PageHeader";
 
-type TabType = "organisation" | "email" | "health";
+type TabType = "email" | "health";
+
+const HEALTH_REFRESH_MS = 30_000;
 
 const inputCls =
   "w-full rounded-lg border bg-slate-50 px-3.5 py-2 text-sm font-mono text-gray-900 focus:bg-white focus:border-emerald-500 focus:outline-none";
@@ -137,17 +138,29 @@ export default function Settings() {
   const [healthError, setHealthError] = useState<string | null>(null);
   const [healthCheckedAt, setHealthCheckedAt] = useState<Date | null>(null);
 
+  const healthInFlight = useRef(false);
+
   const loadHealth = useCallback(() => {
+    if (healthInFlight.current) return; // never stack checks
+    healthInFlight.current = true;
     setHealthLoading(true);
-    setHealthError(null);
     settingsApi
       .getHealth()
       .then((h) => {
         setHealth(h);
-        setHealthCheckedAt(new Date());
+        setHealthError(null);
       })
-      .catch((e) => setHealthError(getErrorMessage(e, "Could not run the health check.")))
-      .finally(() => setHealthLoading(false));
+      .catch((e) => {
+        // The health endpoint itself failed (e.g. backend down): say so, and drop
+        // the last good result so it can't be mistaken for the current state.
+        setHealth(null);
+        setHealthError(getErrorMessage(e, "Could not reach the backend to run the health check."));
+      })
+      .finally(() => {
+        setHealthCheckedAt(new Date());
+        setHealthLoading(false);
+        healthInFlight.current = false;
+      });
   }, []);
 
   useEffect(() => {
@@ -168,9 +181,28 @@ export default function Settings() {
       .catch((err) => console.warn("Failed to load dispatch settings:", err));
   }, [loadOverview]);
 
+  // Check once when the page opens (so the tab can show a warning dot), then
+  // every 30 s while the System Health tab is open and the browser tab is visible.
   useEffect(() => {
-    if (activeTab === "health" && !health && !healthLoading) loadHealth();
-  }, [activeTab, health, healthLoading, loadHealth]);
+    loadHealth();
+  }, [loadHealth]);
+
+  useEffect(() => {
+    if (activeTab !== "health") return;
+    loadHealth();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadHealth();
+    }, HEALTH_REFRESH_MS);
+    const onVisible = () => document.visibilityState === "visible" && loadHealth();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [activeTab, loadHealth]);
+
+  const failedChecks = (health?.checks ?? []).filter((c) => !c.ok);
+  const healthProblem = Boolean(healthError) || failedChecks.length > 0;
 
   // ── Validation ──
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -225,7 +257,7 @@ export default function Settings() {
   const smtp = overview?.dispatch_smtp;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-7xl mx-auto">
+    <div className="w-full p-4 sm:p-6 space-y-5">
       <PageHeader title="Settings" />
 
       {overviewError && (
@@ -239,28 +271,31 @@ export default function Settings() {
         </div>
       )}
 
-      {/* Tabs Navigation Bar */}
-      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-1 scrollbar-none">
+      {/* Tabs: equal width, full page width */}
+      <div role="tablist" className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
         {[
           { id: "email", label: "Email Engine", icon: Mail },
-          { id: "organisation", label: "Organisation", icon: Building2 },
           { id: "health", label: "System Health", icon: Activity },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
+          const warn = tab.id === "health" && healthProblem;
           return (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id as TabType)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap border-b-2 -mb-1",
-                isActive
-                  ? "border-brand-600 text-brand-700 bg-brand-50"
-                  : "border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                "relative flex w-full min-w-0 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
+                isActive ? "bg-white text-brand-700 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"
               )}
             >
-              <Icon className="w-4 h-4" />
-              {tab.label}
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{tab.label}</span>
+              {warn && (
+                <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-label="A service has a problem" title="A service has a problem" />
+              )}
             </button>
           );
         })}
@@ -274,12 +309,7 @@ export default function Settings() {
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Inbox className="w-5 h-5 text-blue-600" />
-                <div>
-                  <h2 className="text-base font-semibold text-gray-900">Inbound PO mailbox</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    The mailbox the background worker reads IUNGO purchase-order emails from.
-                  </p>
-                </div>
+                <h2 className="text-base font-semibold text-gray-900">Inbound PO mailbox</h2>
               </div>
               <TestButton busy={testingImap} onClick={() => runTest(settingsApi.testImap, setTestingImap, setImapResult)} />
             </div>
@@ -301,10 +331,6 @@ export default function Settings() {
                 mono={false}
               />
             </div>
-            <p className="text-xs text-gray-400">
-              These come from the server's <code className="bg-gray-100 px-1 rounded">.env</code> (IMAP_* and
-              EMAIL_POLL_INTERVAL_SECONDS). To change them, edit .env on the server and restart the backend and workers.
-            </p>
           </div>
 
           {/* IUNGO dispatch target + SMTP override (editable) */}
@@ -312,12 +338,7 @@ export default function Settings() {
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Send className="w-5 h-5 text-emerald-600" />
-                <div>
-                  <h2 className="text-base font-semibold text-gray-900">IUNGO / EDI dispatch</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Where each submitted ASN's <code>SdDataSlice.xml</code> is emailed, and which account sends it.
-                  </p>
-                </div>
+                <h2 className="text-base font-semibold text-gray-900">IUNGO / EDI dispatch</h2>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {savedSuccess && (
@@ -359,7 +380,7 @@ export default function Settings() {
               />
               {!iungoDispatchEmail.trim() ? (
                 <p className="mt-1 text-xs text-amber-700">
-                  Not configured — suppliers can't send ASNs until this is set. While testing, use your own address.
+                  Not set — suppliers can't send ASNs until it is.
                 </p>
               ) : (
                 validationErrors.dispatchEmail && <p className="mt-1 text-sm text-red-600">{validationErrors.dispatchEmail}</p>
@@ -371,7 +392,6 @@ export default function Settings() {
                 <div>
                   <p className="text-xs font-bold text-slate-700">Sending account</p>
                   <p className="text-xs text-gray-500">
-                    Currently used:{" "}
                     <span className="font-mono">
                       {smtp ? `${smtp.username || "(no login)"} @ ${smtp.host}:${smtp.port}` : "…"}
                     </span>{" "}
@@ -386,9 +406,7 @@ export default function Settings() {
               </div>
               <TestResult result={smtpResult} />
 
-              <p className="text-xs text-gray-500">
-                Optional override — leave <strong>SMTP host</strong> empty to send with the server's own mailbox (recommended).
-              </p>
+              <p className="text-xs font-bold text-slate-700">SMTP override (optional)</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="smtp-host" className="block text-xs font-semibold text-gray-600 mb-1">SMTP host</label>
@@ -467,81 +485,68 @@ export default function Settings() {
                   </label>
                 </div>
               </div>
-              <p className="text-xs text-gray-400">
-                "Test connection" checks the account that is saved — save first after changing it. It logs in only; no email is sent.
-              </p>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* ── Organisation ── */}
-      {activeTab === "organisation" && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Building2 className="w-5 h-5 text-brand-600" />
-            <h2 className="text-base font-semibold text-gray-900">Companies</h2>
-          </div>
-          {!overview ? (
-            <p className="text-sm text-gray-500">Loading…</p>
-          ) : overview.companies.length === 0 ? (
-            <p className="text-sm text-amber-700">No company records yet — run the production seed on the server.</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs font-semibold text-gray-500 border-b border-slate-100">
-                  <th className="py-2 pr-4">Code</th>
-                  <th className="py-2">Name</th>
-                </tr>
-              </thead>
-              <tbody>
-                {overview.companies.map((c) => (
-                  <tr key={c.id} className="border-b border-slate-50 last:border-0">
-                    <td className="py-2 pr-4 font-mono">{c.code}</td>
-                    <td className="py-2">{c.name}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p className="text-xs text-gray-400">
-            Environment: <span className="font-mono">{overview?.environment ?? "…"}</span>. Times are shown in your browser's
-            time zone.
-          </p>
         </div>
       )}
 
       {/* ── System Health ── */}
       {activeTab === "health" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-sm">
-              {health &&
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm space-y-0.5">
+              {health && !healthError &&
                 (health.ok ? (
                   <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
                     <CheckCircle2 className="w-4 h-4" /> All services healthy
                   </span>
                 ) : (
                   <span className="flex items-center gap-1.5 font-semibold text-red-700">
-                    <AlertTriangle className="w-4 h-4" /> Some services have problems
+                    <AlertTriangle className="w-4 h-4" /> {failedChecks.length} of {health.checks.length} services failing
                   </span>
                 ))}
-              {healthCheckedAt && (
-                <span className="text-xs text-gray-400">Checked {healthCheckedAt.toLocaleTimeString()}</span>
-              )}
+              <p className="text-xs text-gray-400">
+                {healthCheckedAt ? `Checked ${healthCheckedAt.toLocaleTimeString()}` : "Checking…"} · auto every 30 s
+              </p>
             </div>
-            <TestButton busy={healthLoading} onClick={loadHealth} label="Re-check" />
+            <TestButton busy={healthLoading} onClick={loadHealth} label="Re-check now" />
           </div>
 
           {healthError && (
-            <p role="alert" className="text-sm text-red-700 bg-red-50 px-3 py-2 rounded-lg border border-red-200">
-              {healthError}
-            </p>
+            <div role="alert" className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm flex items-start gap-2">
+              <XCircle className="w-5 h-5 shrink-0" />
+              <div>
+                <p className="font-semibold">Health check could not run</p>
+                <p className="mt-0.5 break-words">{healthError}</p>
+              </div>
+            </div>
+          )}
+
+          {!healthError && failedChecks.length > 0 && (
+            <div role="alert" className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm">
+              <p className="font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                {failedChecks.length === 1 ? "1 service is failing" : `${failedChecks.length} services are failing`}
+              </p>
+              <ul className="mt-2 space-y-1 pl-7 list-disc">
+                {failedChecks.map((c) => (
+                  <li key={c.name} className="break-words">
+                    <span className="font-semibold">{c.name}:</span> {c.detail}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {(health?.checks ?? []).map((c) => (
-              <div key={c.name} className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div
+                key={c.name}
+                className={cn(
+                  "bg-white rounded-xl border p-5 shadow-2xs min-w-0",
+                  c.ok ? "border-slate-200" : "border-red-300 ring-1 ring-red-200"
+                )}
+              >
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-bold text-gray-900">{c.name}</p>
                   <span
@@ -550,7 +555,7 @@ export default function Settings() {
                       c.ok ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"
                     )}
                   >
-                    {c.ok ? "OK" : "Problem"}
+                    {c.ok ? "OK" : "Failed"}
                   </span>
                 </div>
                 <p className={cn("text-xs mt-2 break-words", c.ok ? "text-gray-500" : "text-red-700")}>{c.detail}</p>
@@ -559,9 +564,6 @@ export default function Settings() {
             ))}
             {healthLoading && !health && <p className="text-sm text-gray-500">Running checks…</p>}
           </div>
-          <p className="text-xs text-gray-400">
-            Use the Email Engine tab to test the mailbox (IMAP) and sending account (SMTP).
-          </p>
         </div>
       )}
     </div>

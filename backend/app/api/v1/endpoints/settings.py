@@ -204,7 +204,7 @@ def _check_rabbitmq() -> str:
 def _check_celery() -> str:
     from app.core.celery_app import celery
 
-    replies = celery.control.ping(timeout=3.0) or []
+    replies = celery.control.ping(timeout=1.0)  # waits the full timeout for replies or []
     if not replies:
         raise RuntimeError(
             "No Celery worker answered (mailbox polling and background jobs are not running)"
