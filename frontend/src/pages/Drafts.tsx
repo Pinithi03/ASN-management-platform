@@ -211,7 +211,7 @@ export default function Drafts() {
                     return (
                       <tr
                         key={`manual-${draft.supplierCode}-${draft.poNumbers.join("_")}-${idx}`}
-                        className="bg-white even:bg-gray-100 hover:bg-blue-50/70 border-b border-gray-300 text-xs transition-colors"
+                        className="bg-white even:bg-gray-100 hover:bg-brand-50/70 border-b border-gray-300 text-xs transition-colors"
                       >
                         <td className="py-1 px-2 whitespace-nowrap border-r border-gray-200">
                           <span className="inline-flex items-center px-1.5 py-0 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
@@ -272,7 +272,7 @@ export default function Drafts() {
                               onClick={() => handleResumeManual(draft)}
                               className={cn(
                                 "inline-flex items-center gap-1 px-2.5 py-0.5 text-white rounded text-xs font-semibold shadow-2xs transition-colors cursor-pointer",
-                                isSupplier ? "bg-emerald-600 hover:bg-emerald-700" : "bg-brand-600 hover:bg-brand-700"
+                                "bg-brand-600 hover:bg-brand-700"
                               )}
                             >
                               {t("actions.resumePacking")} <ArrowRight className="w-3 h-3" />
@@ -294,7 +294,7 @@ export default function Drafts() {
                     return (
                       <tr
                         key={`excel-${draft.supplierCode}-${draft.poNumbers.join("_")}-${idx}`}
-                        className="bg-white even:bg-gray-100 hover:bg-blue-50/70 border-b border-gray-300 text-xs transition-colors"
+                        className="bg-white even:bg-gray-100 hover:bg-brand-50/70 border-b border-gray-300 text-xs transition-colors"
                       >
                         <td className="py-1 px-2 whitespace-nowrap border-r border-gray-200">
                           {isValid ? (
@@ -306,7 +306,7 @@ export default function Drafts() {
                               <AlertCircle className="w-3 h-3" /> {t("status.needsAttention")}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-xs font-bold bg-blue-100 text-blue-800">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-xs font-bold bg-brand-100 text-brand-800">
                               <FileSpreadsheet className="w-3 h-3" /> {t("status.templateDownloaded")}
                             </span>
                           )}
@@ -361,7 +361,7 @@ export default function Drafts() {
                             <button
                               type="button"
                               onClick={() => handleResumeExcel(draft)}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-brand-600 hover:bg-brand-700 text-white rounded text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
                             >
                               {res ? t("actions.resumeExcel") : t("actions.uploadFilledSheet")} <ArrowRight className="w-3 h-3" />
                             </button>

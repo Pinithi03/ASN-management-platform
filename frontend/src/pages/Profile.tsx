@@ -248,7 +248,7 @@ export default function Profile() {
             <div className="relative group shrink-0">
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="w-16 h-16 rounded-xl border border-slate-200 shadow-2xs overflow-hidden bg-slate-50 flex items-center justify-center cursor-pointer group-hover:border-emerald-500 transition-colors"
+                className="w-16 h-16 rounded-xl border border-slate-200 shadow-2xs overflow-hidden bg-slate-50 flex items-center justify-center cursor-pointer group-hover:border-brand-500 transition-colors"
                 title={t("profile:avatar.clickToUpload")}
               >
                 {matchedSupplier.profile_picture_url ? (
@@ -322,7 +322,7 @@ export default function Profile() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploadingAvatar}
-              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {isUploadingAvatar ? (
                 <>
@@ -361,7 +361,7 @@ export default function Profile() {
           <div>
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-700 shrink-0">
                   <Boxes className="w-4 h-4" />
                 </div>
                 <div>
@@ -451,14 +451,14 @@ export default function Profile() {
                           setHuError(null);
                         }}
                         placeholder={t("profile:hu.placeholder")}
-                        className="flex-1 h-9 px-3 text-xs font-mono rounded-lg border border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-400 outline-none"
+                        className="flex-1 h-9 px-3 text-xs font-mono rounded-lg border border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-400 outline-none"
                         disabled={isSavingHu}
                         required
                       />
                       <button
                         type="submit"
                         disabled={isSavingHu || !huInput.trim()}
-                        className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer"
+                        className="h-9 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer"
                       >
                         {isSavingHu ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lock className="w-3.5 h-3.5" />}
                         <span>{isAdminEditOpen ? t("profile:hu.update") : t("profile:hu.lock")}</span>
@@ -476,7 +476,7 @@ export default function Profile() {
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-700 shrink-0">
                 <Building2 className="w-4 h-4" />
               </div>
               <div>

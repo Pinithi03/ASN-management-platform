@@ -107,7 +107,7 @@ export default function ASNManagement(){
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"/>
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search ASN number…"
-            className={cn("h-9 w-64 rounded-lg border border-gray-200 bg-white pl-10 pr-3 text-sm focus:outline-none focus:ring-1",isAdmin?"focus:border-brand-500 focus:ring-brand-500":"focus:border-emerald-500 focus:ring-emerald-500")}/>
+            className={cn("h-9 w-64 rounded-lg border border-gray-200 bg-white pl-10 pr-3 text-sm focus:outline-none focus:ring-1",isAdmin?"focus:border-brand-500 focus:ring-brand-500":"focus:border-brand-500 focus:ring-brand-500")}/>
         </div>
         <select value={sf} onChange={e=>setSf(e.target.value)} className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 focus:outline-none">
           {STATUS_OPTIONS.map(s=><option key={s} value={s}>{s==="ALL"?"All Statuses":s.replace(/_/g," ")}</option>)}
@@ -115,7 +115,7 @@ export default function ASNManagement(){
         {!isAdmin && (
           <button
             onClick={() => (window.location.href = "/shipments")}
-            className="ml-auto rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 shadow-sm transition-colors"
+            className="ml-auto rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 shadow-sm transition-colors"
           >
             + New ASN via Excel Drop
           </button>
@@ -235,7 +235,7 @@ export default function ASNManagement(){
                 {!isAdmin && sel.status !== "XML_SENT" && (
                   <button
                     onClick={() => setShowConfirmSend(true)}
-                    className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700 shadow-sm cursor-pointer transition-colors"
+                    className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-brand-600 py-2 text-xs font-semibold text-white hover:bg-brand-700 shadow-sm cursor-pointer transition-colors"
                   >
                     <Send className="h-4 w-4" />
                     Send to IUNGO
@@ -259,7 +259,7 @@ export default function ASNManagement(){
             </button>
 
             <div>
-              <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mb-3">
                 <Send className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-gray-900">
@@ -273,7 +273,7 @@ export default function ASNManagement(){
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
                   Recipient Email
                 </label>
-                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
+                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
                   <Mail className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
                     type="email"
@@ -311,7 +311,7 @@ export default function ASNManagement(){
                       setSendingAsn(false);
                     }
                   }}
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 active:bg-brand-800 transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   {sendingAsn ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {sendingAsn ? "Sending..." : "Yes, Send ASN"}
@@ -333,4 +333,4 @@ function D({ label, value }: { label: string; value: string }) {
       <p className="text-sm text-gray-900 font-medium">{value}</p>
     </div>
   );
-}
+}

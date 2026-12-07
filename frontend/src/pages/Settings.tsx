@@ -196,7 +196,7 @@ export default function Settings() {
         <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900">
-              <Send className="h-5 w-5 text-emerald-600" />
+              <Send className="h-5 w-5 text-brand-600" />
               IUNGO dispatch email
             </h2>
             <StatusBadge ok={Boolean(savedEmail)} okLabel="Active" badLabel="Not set" />
@@ -220,7 +220,7 @@ export default function Settings() {
                 maxLength={254}
                 aria-invalid={Boolean(saveError)}
                 className={cn(
-                  "w-full min-w-0 flex-1 rounded-lg border bg-slate-50 px-3.5 py-2 font-mono text-sm text-gray-900 focus:border-emerald-500 focus:bg-white focus:outline-none",
+                  "w-full min-w-0 flex-1 rounded-lg border bg-slate-50 px-3.5 py-2 font-mono text-sm text-gray-900 focus:border-brand-500 focus:bg-white focus:outline-none",
                   saveError ? "border-red-400" : "border-slate-200"
                 )}
               />

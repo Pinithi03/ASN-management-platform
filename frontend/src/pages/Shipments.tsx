@@ -316,13 +316,13 @@ export default function Shipments() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("list.searchPlaceholder")}
-                className="w-full pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-xs"
+                className="w-full pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-xs"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3.5 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-xs cursor-pointer"
+              className="px-3.5 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-xs cursor-pointer"
             >
               <option value="ALL">{t("list.filter.all")}</option>
               <option value="DRAFT">{t("list.filter.draft")}</option>
@@ -464,7 +464,7 @@ export default function Shipments() {
                   {loadingShipments ? (
                     <tr>
                       <td colSpan={8} className="px-5 py-16 text-center text-gray-400">
-                        <Loader2 className="mx-auto h-7 w-7 animate-spin text-blue-500 mb-3" />
+                        <Loader2 className="mx-auto h-7 w-7 animate-spin text-brand-500 mb-3" />
                         <p className="font-medium text-gray-600">{t("list.loading")}</p>
                       </td>
                     </tr>
@@ -1565,7 +1565,7 @@ function WebPackingWizard({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 rounded-lg border border-gray-300 shadow-2xs transition-colors cursor-pointer"
               title={t("wizard.draft.saveTitle")}
             >
-              <FileEdit className="w-3.5 h-3.5 text-blue-600" />
+              <FileEdit className="w-3.5 h-3.5 text-brand-600" />
               {draftSavedToast ? t("wizard.draft.saved") : t("wizard.draft.save")}
             </button>
           </div>
@@ -1667,10 +1667,10 @@ function WebPackingWizard({
                   <button
                     type="button"
                     onClick={() => setPreviewXmlModal(buildLiveXmlPreview())}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
                     title={t("wizard.toolbar.previewXmlTitle")}
                   >
-                    <Eye className="w-3.5 h-3.5 text-blue-600" /> {t("wizard.toolbar.previewXml")}
+                    <Eye className="w-3.5 h-3.5 text-brand-600" /> {t("wizard.toolbar.previewXml")}
                   </button>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold border border-emerald-200">
                     <Check className="w-3.5 h-3.5 stroke-[2.5]" /> {t("xml.sent")}
@@ -1681,10 +1681,10 @@ function WebPackingWizard({
                   <button
                     type="button"
                     onClick={() => setPreviewXmlModal(buildLiveXmlPreview())}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg shadow-2xs transition-colors cursor-pointer"
                     title={t("wizard.toolbar.previewXmlBeforeTitle")}
                   >
-                    <Eye className="w-3.5 h-3.5 text-blue-600" /> {t("wizard.toolbar.previewXml")}
+                    <Eye className="w-3.5 h-3.5 text-brand-600" /> {t("wizard.toolbar.previewXml")}
                   </button>
                   <button
                     type="button"
@@ -1714,7 +1714,7 @@ function WebPackingWizard({
                       setShowConfirmDispatch(true);
                     }}
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
                     title={t("xml.sendButton")}
                   >
                     {isSubmitting ? (
@@ -1810,7 +1810,7 @@ function WebPackingWizard({
                         <select
                           value={poPackType}
                           onChange={(e) => handleSetPoPackagingType(poNo, e.target.value as "BOX" | "ROLL")}
-                          className="text-xs font-bold bg-white border border-gray-300 rounded px-2 py-0.5 outline-none focus:border-emerald-500 shadow-2xs cursor-pointer"
+                          className="text-xs font-bold bg-white border border-gray-300 rounded px-2 py-0.5 outline-none focus:border-brand-500 shadow-2xs cursor-pointer"
                         >
                           <option value="BOX">{t("wizard.step1.box")}</option>
                           <option value="ROLL">{t("wizard.step1.roll")}</option>
@@ -1836,7 +1836,7 @@ function WebPackingWizard({
                                   <button
                                     type="button"
                                     onClick={() => fillAllShippingQty(poNo)}
-                                    className="px-1.5 py-0.5 text-xs normal-case bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
+                                    className="px-1.5 py-0.5 text-xs normal-case bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
                                     title={t("wizard.step1.fillAllTitle")}
                                   >
                                     {t("wizard.step2.copyBatch")}
@@ -1848,7 +1848,7 @@ function WebPackingWizard({
                         </thead>
                         <tbody>
                           {poItems.map((item) => (
-                            <tr key={item.id} className="bg-white even:bg-gray-100 hover:bg-blue-50/70 border-b border-gray-300 text-xs transition-colors">
+                            <tr key={item.id} className="bg-white even:bg-gray-100 hover:bg-brand-50/70 border-b border-gray-300 text-xs transition-colors">
                               <td className="py-1 px-2 font-mono font-bold text-gray-800 whitespace-nowrap border-r border-gray-200">
                                 {item.po_item}
                               </td>
@@ -1971,7 +1971,7 @@ function WebPackingWizard({
                               [col.key]: !(prev as any)[col.key],
                             }))
                           }
-                          className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          className="w-4 h-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
                         />
                       </label>
                     ))}
@@ -2042,7 +2042,7 @@ function WebPackingWizard({
                                 className={cn(
                                   "px-1.5 py-0.5 rounded text-xs transition-all cursor-pointer font-medium",
                                   cfg.mode === "qty"
-                                    ? "bg-white text-blue-700 font-bold shadow-2xs"
+                                    ? "bg-white text-brand-700 font-bold shadow-2xs"
                                     : "text-gray-600 hover:text-gray-900"
                                 )}
                                 title={isRoll ? t("wizard.step2.splitByQtyRollTitle") : t("wizard.step2.splitByQtyBoxTitle")}
@@ -2063,7 +2063,7 @@ function WebPackingWizard({
                                 className={cn(
                                   "px-1.5 py-0.5 rounded text-xs transition-all cursor-pointer font-medium",
                                   cfg.mode === "count"
-                                    ? "bg-white text-blue-700 font-bold shadow-2xs"
+                                    ? "bg-white text-brand-700 font-bold shadow-2xs"
                                     : "text-gray-600 hover:text-gray-900"
                                 )}
                                 title={isRoll ? t("wizard.step2.splitCountRollTitle") : t("wizard.step2.splitCountBoxTitle")}
@@ -2101,7 +2101,7 @@ function WebPackingWizard({
                                   ? t("wizard.step2.perRollPlaceholder")
                                   : t("wizard.step2.perBoxPlaceholder")
                               }
-                              className="w-16 h-6 px-1.5 text-xs font-mono bg-white border border-gray-300 rounded text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              className="w-16 h-6 px-1.5 text-xs font-mono bg-white border border-gray-300 rounded text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:ring-1 focus:ring-brand-500 focus:border-brand-500"
                               title={
                                 cfg.mode === "count"
                                   ? isRoll
@@ -2115,7 +2115,7 @@ function WebPackingWizard({
 
                             {/* Live calculation preview indicator */}
                             {previewInfo && (
-                              <span className="text-xs font-mono font-medium text-blue-600 px-1 hidden sm:inline">
+                              <span className="text-xs font-mono font-medium text-brand-600 px-1 hidden sm:inline">
                                 {previewInfo}
                               </span>
                             )}
@@ -2124,7 +2124,7 @@ function WebPackingWizard({
                             <button
                               type="button"
                               onClick={() => handleApplySplit(item)}
-                              className="px-2 py-0.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded text-xs font-medium transition-colors cursor-pointer shadow-2xs"
+                              className="px-2 py-0.5 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white rounded text-xs font-medium transition-colors cursor-pointer shadow-2xs"
                               title={t("wizard.step2.splitButtonTitle")}
                             >
                               {t("wizard.step2.splitButton")}
@@ -2168,7 +2168,7 @@ function WebPackingWizard({
                       </thead>
                       <tbody>
                         {item.boxes.map((box, idx) => (
-                          <tr key={box.id} className="bg-white even:bg-gray-100 hover:bg-blue-50/70 border-b border-gray-300 text-xs transition-colors">
+                          <tr key={box.id} className="bg-white even:bg-gray-100 hover:bg-brand-50/70 border-b border-gray-300 text-xs transition-colors">
                             {/* 1. Carton # and Line Reference: e.g. 1 (1-1) */}
                             <td className="py-1 px-2 font-mono text-center text-xs whitespace-nowrap border-r border-gray-200">
                               <span className="font-bold text-gray-800">{idx + 1}</span>
@@ -2202,13 +2202,13 @@ function WebPackingWizard({
                                     })
                                   }
                                   placeholder=""
-                                  className="w-20 h-6 px-1.5 text-xs text-right bg-white border border-gray-300 rounded font-mono font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                                  className="w-20 h-6 px-1.5 text-xs text-right bg-white border border-gray-300 rounded font-mono font-bold focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
                                 />
                                 {item.boxes.length > 1 && idx === 0 && box.qty != null && !isNaN(Number(box.qty)) && Number(box.qty) > 0 && (
                                   <button
                                     type="button"
                                     onClick={() => copyQtyToAllCartons(item.id, Number(box.qty))}
-                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
+                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
                                     title={t("wizard.step2.copyQtyTitle")}
                                   >
                                     {t("wizard.step2.copyBatch")}
@@ -2230,13 +2230,13 @@ function WebPackingWizard({
                                   value={box.batch_code || ""}
                                   onChange={(e) => updateBox(item.id, idx, { batch_code: e.target.value })}
                                   placeholder=""
-                                  className="w-28 h-6 px-1.5 text-xs bg-white border border-gray-300 rounded font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                                  className="w-28 h-6 px-1.5 text-xs bg-white border border-gray-300 rounded font-mono focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
                                 />
                                 {item.boxes.length > 1 && idx === 0 && Boolean(box.batch_code?.trim()) && (
                                   <button
                                     type="button"
                                     onClick={() => copyBatchToAllCartons(item.id, box.batch_code)}
-                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
+                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
                                     title={t("wizard.step2.copyBatchTitle")}
                                   >
                                     {t("wizard.step2.copyBatch")}
@@ -2259,7 +2259,7 @@ function WebPackingWizard({
                                     })
                                   }
                                   placeholder="0.00"
-                                  className={`w-20 h-6 px-1.5 text-xs text-right bg-white border rounded font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none ${
+                                  className={`w-20 h-6 px-1.5 text-xs text-right bg-white border rounded font-mono focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none ${
                                     typeof box.gross_weight === "number" && typeof box.net_weight === "number" && box.gross_weight < box.net_weight
                                       ? "border-red-400 bg-red-50 text-red-700"
                                       : "border-gray-300"
@@ -2269,7 +2269,7 @@ function WebPackingWizard({
                                   <button
                                     type="button"
                                     onClick={() => copyGrossWeightToAllCartons(item.id, Number(box.gross_weight))}
-                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
+                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
                                     title={t("wizard.step2.copyGwTitle")}
                                   >
                                     {t("wizard.step2.copyBatch")}
@@ -2292,13 +2292,13 @@ function WebPackingWizard({
                                     })
                                   }
                                   placeholder="0.00"
-                                  className="w-20 h-6 px-1.5 text-xs text-right bg-white border border-gray-300 rounded font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                                  className="w-20 h-6 px-1.5 text-xs text-right bg-white border border-gray-300 rounded font-mono focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
                                 />
                                 {item.boxes.length > 1 && idx === 0 && box.net_weight != null && !isNaN(Number(box.net_weight)) && Number(box.net_weight) > 0 && (
                                   <button
                                     type="button"
                                     onClick={() => copyNetWeightToAllCartons(item.id, Number(box.net_weight))}
-                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-blue-50 text-gray-600 hover:text-blue-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
+                                    className="px-1.5 py-0.5 text-xs bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-700 rounded border border-gray-200 transition-colors cursor-pointer shrink-0 font-medium"
                                     title={t("wizard.step2.copyNwTitle")}
                                   >
                                     {t("wizard.step2.copyBatch")}
@@ -2317,7 +2317,7 @@ function WebPackingWizard({
                                   type="text"
                                   value={box.supplier_carton_ref || ""}
                                   onChange={(e) => updateBox(item.id, idx, { supplier_carton_ref: e.target.value })}
-                                  className="w-28 h-6 px-1.5 text-xs bg-white border border-gray-300 rounded font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                                  className="w-28 h-6 px-1.5 text-xs bg-white border border-gray-300 rounded font-mono focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
                                   placeholder={t("wizard.step2.optional")}
                                 />
                               </td>
@@ -2336,7 +2336,7 @@ function WebPackingWizard({
                                       width: e.target.value === "" ? null : parseFloat(e.target.value) || 0,
                                     })
                                   }
-                                  className="w-20 h-6 px-1.5 text-xs text-right bg-white border border-gray-300 rounded font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                                  className="w-20 h-6 px-1.5 text-xs text-right bg-white border border-gray-300 rounded font-mono focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
                                   placeholder={t("wizard.step2.optional")}
                                 />
                               </td>
@@ -2349,7 +2349,7 @@ function WebPackingWizard({
                                   type="text"
                                   value={box.pack_number || packingSlipNumber || ""}
                                   onChange={(e) => updateBox(item.id, idx, { pack_number: e.target.value })}
-                                  className="w-24 h-6 px-1.5 text-xs bg-white border border-gray-300 rounded font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                                  className="w-24 h-6 px-1.5 text-xs bg-white border border-gray-300 rounded font-mono focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
                                   placeholder={packingSlipNumber || t("wizard.step2.required")}
                                 />
                               </td>
@@ -2483,7 +2483,7 @@ function WebPackingWizard({
                   "h-7 px-2 text-xs font-mono font-bold rounded border bg-white outline-none shadow-2xs w-36 transition-all",
                   attemptedSubmit && !packingSlipNumber.trim()
                     ? "border-red-500 ring-2 ring-red-200 bg-red-50/40"
-                    : "border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-400"
+                    : "border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-400"
                 )}
               />
             </div>
@@ -2508,7 +2508,7 @@ function WebPackingWizard({
                   "h-7 px-2 text-xs font-mono font-bold rounded border bg-white outline-none shadow-2xs cursor-pointer transition-all",
                   deliveryDateErrKey && (attemptedSubmit || deliveryDate)
                     ? DATE_INPUT_ERROR_CLASSES
-                    : "border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-400"
+                    : "border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-400"
                 )}
               />
             </div>
@@ -2536,11 +2536,11 @@ function WebPackingWizard({
           <div className="rounded-lg border border-gray-300 bg-white overflow-hidden shadow-2xs">
             <div className="px-3 py-1.5 bg-gray-100/80 border-b border-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                <Layers className="w-3.5 h-3.5 text-brand-600" />
                 <span className="text-xs font-bold text-gray-800 uppercase tracking-wider">
                   {t("wizard.step3.breakdown")}
                 </span>
-                <span className="text-xs font-bold text-emerald-700 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-brand-700 bg-brand-100/70 border border-brand-200 px-2 py-0.5 rounded-full">
                   {t("wizard.step3.cartonsRolls", { count: allCartonsList.length })}
                 </span>
               </div>
@@ -2590,7 +2590,7 @@ function WebPackingWizard({
                 </thead>
                 <tbody>
                   {allCartonsList.map((c) => (
-                    <tr key={c.index} className="bg-white even:bg-gray-100 hover:bg-blue-50/70 border-b border-gray-300 text-xs transition-colors">
+                    <tr key={c.index} className="bg-white even:bg-gray-100 hover:bg-brand-50/70 border-b border-gray-300 text-xs transition-colors">
                       <td className="py-1 px-2 font-mono font-bold text-gray-700 whitespace-nowrap border-r border-gray-200">{c.index}</td>
                       <td className="py-1 px-2 whitespace-nowrap border-r border-gray-200">
                         <div className="inline-flex items-center gap-1.5 font-mono font-bold text-xs text-slate-800">
@@ -2602,7 +2602,7 @@ function WebPackingWizard({
                               setCopiedHu(c.hu_number);
                               setTimeout(() => setCopiedHu(null), 1500);
                             }}
-                            className="text-slate-400 hover:text-emerald-600 transition-colors p-0.5 cursor-pointer"
+                            className="text-slate-400 hover:text-brand-600 transition-colors p-0.5 cursor-pointer"
                             title={t("wizard.step3.copyHu")}
                           >
                             {copiedHu === c.hu_number ? (
@@ -2617,7 +2617,7 @@ function WebPackingWizard({
                         {c.po_number} <span className="text-gray-400">/</span> {c.po_item}
                       </td>
                       <td className="py-1 px-2 font-mono font-semibold text-gray-900 whitespace-nowrap border-r border-gray-200">{c.item_code}</td>
-                      <td className="py-1 px-2 font-bold text-emerald-700 whitespace-nowrap border-r border-gray-200">
+                      <td className="py-1 px-2 font-bold text-brand-700 whitespace-nowrap border-r border-gray-200">
                         {c.qty} {c.uom}
                       </td>
                       <td className="py-1 px-2 font-mono text-gray-700 whitespace-nowrap border-r border-gray-200">{c.gross_weight != null ? Number(c.gross_weight).toFixed(2) : "—"}</td>
@@ -2686,7 +2686,7 @@ function WebPackingWizard({
             </button>
 
             <div>
-              <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mb-3">
                 <Send className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-gray-900">
@@ -2700,7 +2700,7 @@ function WebPackingWizard({
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
                   {t("shipments:xml.confirm.recipient")}
                 </label>
-                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
+                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
                   <Mail className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
                     type="email"
@@ -2729,7 +2729,7 @@ function WebPackingWizard({
                     setShowConfirmDispatch(false);
                     await handleDispatchASN();
                   }}
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 active:bg-brand-800 transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {isSubmitting ? t("xml.confirm.sending") : t("xml.confirm.send")}
@@ -3417,7 +3417,7 @@ function ExcelPackingWorkflow({
       onDrop={!createdResponse && !validationResult ? handleDrop : undefined}
       className={cn(
         "bg-white rounded-2xl shadow-sm border flex flex-col h-full min-h-[600px] transition-all",
-        dragActive ? "border-emerald-500 bg-emerald-50/10" : "border-gray-200"
+        dragActive ? "border-brand-500 bg-brand-50/10" : "border-gray-200"
       )}
     >
       {/* ─── A. Header & Parameters Bar (Clean & Essential Inputs) ─── */}
@@ -3443,8 +3443,8 @@ function ExcelPackingWorkflow({
               className={cn(
                 "flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-bold text-xs shadow-2xs transition-all cursor-pointer",
                 selectedFile
-                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200"
-                  : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  ? "bg-brand-100 text-brand-800 border border-brand-300 hover:bg-brand-200"
+                  : "bg-brand-600 text-white hover:bg-brand-700"
               )}
               title={selectedFile ? t("excel.header.reupload") : t("excel.header.upload")}
             >
@@ -3460,8 +3460,8 @@ function ExcelPackingWorkflow({
               {/* Packing Slip Number Display / Input */}
               {detectedPackingSlips.length > 1 ? (
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 bg-blue-50 border border-blue-200 text-blue-800 rounded-md font-bold text-xs flex items-center gap-1.5 shadow-2xs">
-                    <Layers className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="px-2.5 py-1 bg-brand-50 border border-brand-200 text-brand-800 rounded-md font-bold text-xs flex items-center gap-1.5 shadow-2xs">
+                    <Layers className="w-3.5 h-3.5 text-brand-600" />
                     <span>{t("excel.header.slipsCount", { count: detectedPackingSlips.length })}</span>
                   </span>
                 </div>
@@ -3490,7 +3490,7 @@ function ExcelPackingWorkflow({
                       "h-8 px-2.5 text-xs font-mono font-bold rounded-lg border bg-white outline-none shadow-2xs w-36 disabled:bg-slate-100 disabled:text-slate-500 transition-all",
                       attemptedSubmit && !packingSlipNumber.trim() && detectedPackingSlips.length === 0
                         ? "border-red-500 ring-2 ring-red-200 bg-red-50/40"
-                        : "border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-400"
+                        : "border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-400"
                     )}
                   />
                 </div>
@@ -3524,7 +3524,7 @@ function ExcelPackingWorkflow({
                         "h-8 px-2.5 text-xs font-mono font-bold rounded-lg border bg-white outline-none shadow-2xs cursor-pointer disabled:bg-slate-100 disabled:text-slate-500 transition-all",
                         excelSingleDateErr
                           ? DATE_INPUT_ERROR_CLASSES
-                          : "border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-400"
+                          : "border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-400"
                       )}
                     />
                     {excelSingleDateErr && (
@@ -3627,7 +3627,7 @@ function ExcelPackingWorkflow({
                   }
                   setShowConfirmExcelDispatch(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
                 title={
                   !validationResult.is_valid
                     ? t("excel.header.fixErrors")
@@ -3653,7 +3653,7 @@ function ExcelPackingWorkflow({
       <div className="flex-1 flex flex-col p-4 bg-gray-50/40 overflow-hidden space-y-4">
         {validating ? (
           <div className="flex-1 flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-8 text-sm text-gray-500 shadow-xs">
-            <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mb-3" />
+            <Loader2 className="h-8 w-8 animate-spin text-brand-600 mb-3" />
             <p className="font-semibold text-gray-700">{t("excel.validating.title")}</p>
             <p className="text-xs mt-1 text-gray-400">{t("excel.validating.hint")}</p>
           </div>
@@ -3811,11 +3811,11 @@ function ExcelPackingWorkflow({
             <div className="flex-1 rounded-lg border border-gray-300 bg-white overflow-hidden shadow-2xs flex flex-col min-h-0">
               <div className="px-3 py-1.5 bg-gray-100/80 border-b border-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                  <Layers className="w-3.5 h-3.5 text-brand-600" />
                   <span className="text-xs font-bold text-gray-800 uppercase tracking-wider">
                     {t("wizard.step3.breakdown")}
                   </span>
-                  <span className="text-xs font-bold text-emerald-700 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-bold text-brand-700 bg-brand-100/70 border border-brand-200 px-2 py-0.5 rounded-full">
                     {t("wizard.step3.cartonsRolls", { count: validationResult.rows.length })}
                   </span>
                 </div>
@@ -3921,7 +3921,7 @@ function ExcelPackingWorkflow({
                             "border-b border-gray-300 text-xs transition-colors",
                             hasRowErrors
                               ? "bg-red-50/80 hover:bg-red-100/70"
-                              : "bg-white even:bg-gray-100 hover:bg-blue-50/70",
+                              : "bg-white even:bg-gray-100 hover:bg-brand-50/70",
                             isSlipBoundary && "border-t-2 border-slate-300"
                           )}
                         >
@@ -3965,7 +3965,7 @@ function ExcelPackingWorkflow({
                                     ? `${DATE_INPUT_ERROR_CLASSES} text-red-900`
                                     : !rowDate && !createdResponse
                                     ? "border-amber-400 bg-amber-50/60 text-amber-900 focus:border-amber-500 focus:ring-amber-400"
-                                    : "border-slate-300 text-slate-800 focus:border-emerald-500 focus:ring-emerald-400"
+                                    : "border-slate-300 text-slate-800 focus:border-brand-500 focus:ring-brand-400"
                                 )}
                                 title={
                                   rowDate
@@ -4063,7 +4063,7 @@ function ExcelPackingWorkflow({
                             checked={isAllSelected}
                             ref={input => { if(input) input.indeterminate = isIndeterminate; }}
                             onChange={() => togglePo(po)}
-                            className="w-3.5 h-3.5 text-emerald-600 rounded border-gray-300 cursor-pointer" 
+                            className="w-3.5 h-3.5 text-brand-600 rounded border-gray-300 cursor-pointer" 
                           />
                           <span className="font-mono font-bold text-xs text-gray-900">PO {po}</span>
                           <span className="text-xs text-gray-500 font-mono">{t("wizard.step1.lines", { count: lines.length })}</span>
@@ -4073,7 +4073,7 @@ function ExcelPackingWorkflow({
                           <select
                             value={poConfigs[po] || "BOX"}
                             onChange={(e) => setPoConfigs(prev => ({ ...prev, [po]: e.target.value as "BOX"|"ROLL" }))}
-                            className="text-xs bg-white border border-gray-300 rounded px-2 py-0.5 font-semibold text-gray-700 outline-none focus:border-emerald-500 cursor-pointer"
+                            className="text-xs bg-white border border-gray-300 rounded px-2 py-0.5 font-semibold text-gray-700 outline-none focus:border-brand-500 cursor-pointer"
                           >
                             <option value="BOX">BOX</option>
                             <option value="ROLL">ROLL</option>
@@ -4110,8 +4110,8 @@ function ExcelPackingWorkflow({
                                     isClosed
                                       ? "opacity-50 bg-gray-100 cursor-not-allowed"
                                       : isChecked
-                                      ? "bg-emerald-50/60 even:bg-emerald-50/80 hover:bg-blue-50/70 cursor-pointer"
-                                      : "bg-white even:bg-gray-100 hover:bg-blue-50/70 cursor-pointer"
+                                      ? "bg-brand-50/60 even:bg-brand-50/80 hover:bg-brand-50/70 cursor-pointer"
+                                      : "bg-white even:bg-gray-100 hover:bg-brand-50/70 cursor-pointer"
                                   )}
                                 >
                                   <td className="py-1 px-2 text-center whitespace-nowrap border-r border-gray-200" onClick={(e) => e.stopPropagation()}>
@@ -4122,7 +4122,7 @@ function ExcelPackingWorkflow({
                                       onChange={(e) => {
                                         setSelectedLines(prev => ({ ...prev, [`${po}|${l.po_item}`]: e.target.checked }));
                                       }}
-                                      className="w-3.5 h-3.5 text-emerald-600 rounded border-gray-300 cursor-pointer"
+                                      className="w-3.5 h-3.5 text-brand-600 rounded border-gray-300 cursor-pointer"
                                     />
                                   </td>
                                   <td className="py-1 px-2 font-mono font-bold text-gray-800 whitespace-nowrap border-r border-gray-200">
@@ -4153,7 +4153,7 @@ function ExcelPackingWorkflow({
                                           const val = Math.max(1, parseInt(e.target.value) || 1);
                                           setLineCartonCounts(prev => ({ ...prev, [`${po}|${l.po_item}`]: val }));
                                         }}
-                                        className="w-14 h-6 px-1.5 text-xs text-center font-mono font-bold border border-gray-300 rounded bg-white focus:outline-emerald-500"
+                                        className="w-14 h-6 px-1.5 text-xs text-center font-mono font-bold border border-gray-300 rounded bg-white focus:outline-brand-500"
                                         title={t("excel.selection.cartonCountTitle")}
                                       />
                                     ) : (
@@ -4206,7 +4206,7 @@ function ExcelPackingWorkflow({
             </button>
 
             <div>
-              <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+              <div className="w-10 h-10 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mb-3">
                 <Send className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-gray-900">
@@ -4220,7 +4220,7 @@ function ExcelPackingWorkflow({
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
                   {t("shipments:xml.confirm.recipient")}
                 </label>
-                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
+                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
                   <Mail className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
                     type="email"
@@ -4249,7 +4249,7 @@ function ExcelPackingWorkflow({
                     setShowConfirmExcelDispatch(false);
                     await handleCreateShipment();
                   }}
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 active:bg-brand-800 transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {submitting ? t("xml.confirm.sending") : t("xml.confirm.send")}

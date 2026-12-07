@@ -89,7 +89,7 @@ export function KpiCard({ label, value, format, icon: Icon, iconClassName, subti
       {...(onClick ? { type: "button" as const, onClick } : {})}
       className={cn(
         "flex w-full flex-col rounded-lg border bg-white p-4 text-left transition-colors duration-300 motion-reduce:transition-none",
-        changed ? "border-primary/40 bg-blue-50/40" : "border-slate-200",
+        changed ? "border-primary/40 bg-brand-50/40" : "border-slate-200",
         onClick && "hover:border-slate-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       )}
     >

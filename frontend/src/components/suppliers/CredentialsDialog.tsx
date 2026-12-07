@@ -123,7 +123,7 @@ export default function CredentialsDialog({ login, onClose, reason = "created" }
     // No backdrop close: the password is shown only once.
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-lg">
-        <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+        <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-700">
           <KeyRound className="h-5 w-5" aria-hidden="true" />
         </div>
         <h2 id={titleId} className="text-base font-semibold text-slate-900">

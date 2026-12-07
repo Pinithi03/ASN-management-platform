@@ -170,7 +170,7 @@ export function LabelPrintModal({
                   className={cn(
                     "flex items-center gap-3 px-4 py-3 rounded-xl border text-sm transition-all cursor-pointer select-none",
                     isSelected
-                      ? "border-blue-600 bg-blue-50/50 text-blue-950 font-medium shadow-2xs"
+                      ? "border-brand-600 bg-brand-50/50 text-brand-950 font-medium shadow-2xs"
                       : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50/60"
                   )}
                 >
@@ -179,7 +179,7 @@ export function LabelPrintModal({
                     name="labelSize"
                     checked={isSelected}
                     onChange={() => handleSelectSize(s.id)}
-                    className="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500 cursor-pointer"
+                    className="h-4 w-4 text-brand-600 border-gray-300 focus:ring-brand-500 cursor-pointer"
                   />
                   <span>{s.title}</span>
                 </label>
@@ -214,7 +214,7 @@ export function LabelPrintModal({
               type="button"
               disabled={isLoading}
               onClick={() => onDownload(selectedSize, false)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
             >
               {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {t("shipments:labels.downloadPdf")}

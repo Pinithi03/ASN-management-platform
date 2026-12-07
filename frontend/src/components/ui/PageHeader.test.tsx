@@ -11,11 +11,11 @@ describe("PageHeader", () => {
     expect(html).toContain("text-sm text-slate-500");
   });
 
-  it("colours role badges emerald for suppliers and blue for admins", () => {
-    expect(badgeToneClasses("role", true).pill).toContain("bg-emerald-50");
-    expect(badgeToneClasses("role", false).pill).toContain("bg-blue-50");
-    expect(badgeToneClasses("neutral", true).pill).toContain("bg-slate-50");
-    expect(badgeToneClasses("warning", false).pill).toContain("bg-amber-50");
+  it("colours role badges with the role theme (brand) and other tones fixed", () => {
+    expect(badgeToneClasses("role").pill).toContain("bg-brand-50");
+    expect(badgeToneClasses("success").pill).toContain("bg-emerald-50");
+    expect(badgeToneClasses("neutral").pill).toContain("bg-slate-50");
+    expect(badgeToneClasses("warning").pill).toContain("bg-amber-50");
   });
 
   it("renders the badge pill with its icon", () => {
