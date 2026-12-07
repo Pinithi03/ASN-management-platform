@@ -101,6 +101,11 @@ export default function MainLayout() {
   const logout = useAuthStore((s) => s.logout);
   const isSupplier = user?.role === "SUPPLIER";
 
+  // Role colour for every brand-* class: green for suppliers, blue for admins.
+  useEffect(() => {
+    document.documentElement.dataset.theme = isSupplier ? "supplier" : "admin";
+  }, [isSupplier]);
+
   // Determine supplier status from live backend API (live sync across all sessions)
   // (GET /suppliers/me: only this supplier's own profile, archived ones included)
   const { data: supplierProfile } = useQuery({

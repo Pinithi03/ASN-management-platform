@@ -9,7 +9,6 @@
 
 import { isValidElement } from "react";
 import type { LucideIcon } from "lucide-react";
-import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/utils/cn";
 
 export type PageHeaderBadgeTone = "role" | "neutral" | "success" | "warning";
@@ -45,7 +44,8 @@ const TONES: Record<Exclude<PageHeaderBadgeTone, "role">, { pill: string; icon: 
   success: { pill: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: "text-emerald-600" },
   warning: { pill: "bg-amber-50 text-amber-800 border-amber-200", icon: "text-amber-600" },
 };
-const ADMIN_TONE = { pill: "bg-blue-50 text-blue-700 border-blue-200", icon: "text-blue-600" };
+/** "role": follows the theme — blue for admins, green for suppliers. */
+const ROLE_TONE = { pill: "bg-brand-50 text-brand-700 border-brand-200", icon: "text-brand-600" };
 
 export const PAGE_TITLE_CLASS = "text-2xl font-bold tracking-tight text-gray-950";
 export const PAGE_BADGE_CLASS =
@@ -56,14 +56,13 @@ function isLucideIcon(icon: unknown): icon is LucideIcon {
   return typeof icon === "function" || (typeof icon === "object" && icon !== null && "render" in icon);
 }
 
-/** Pill + icon colours for a badge tone ("role": emerald for suppliers, blue for admins). */
-export function badgeToneClasses(tone: PageHeaderBadgeTone, isSupplier: boolean) {
-  return tone === "role" ? (isSupplier ? TONES.success : ADMIN_TONE) : TONES[tone];
+/** Pill + icon colours for a badge tone ("role": green for suppliers, blue for admins, via the theme). */
+export function badgeToneClasses(tone: PageHeaderBadgeTone) {
+  return tone === "role" ? ROLE_TONE : TONES[tone];
 }
 
 export function PageHeaderBadgePill({ label, icon, tone = "neutral" }: PageHeaderBadge) {
-  const isSupplier = useAuthStore((s) => s.user?.role === "SUPPLIER");
-  const style = badgeToneClasses(tone, isSupplier);
+  const style = badgeToneClasses(tone);
   let iconNode: React.ReactNode = null;
   if (isLucideIcon(icon)) {
     const Icon = icon;

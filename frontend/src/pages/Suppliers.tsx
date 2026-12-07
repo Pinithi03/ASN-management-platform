@@ -647,7 +647,7 @@ export default function Suppliers() {
                               <button
                                 type="button"
                                 onClick={() => setReissueTarget(s)}
-                                className="p-1.5 text-slate-400 hover:text-blue-700 rounded-lg hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                className="p-1.5 text-slate-400 hover:text-brand-700 rounded-lg hover:bg-brand-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 title={s.has_credentials_issued ? "Reissue login" : "Create login"}
                                 aria-label={`${s.has_credentials_issued ? "Reissue login for" : "Create login for"} ${s.name}`}
                               >
@@ -825,7 +825,7 @@ export default function Suppliers() {
         busy={isReissuing}
         onConfirm={handleReissueConfirm}
         onCancel={() => setReissueTarget(null)}
-        icon={<KeyRound className="h-5 w-5 text-blue-700" aria-hidden="true" />}
+        icon={<KeyRound className="h-5 w-5 text-brand-700" aria-hidden="true" />}
       >
         {reissueTarget && (
           <p>

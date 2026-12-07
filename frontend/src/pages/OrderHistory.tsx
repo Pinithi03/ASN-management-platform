@@ -139,7 +139,7 @@ export default function OrderHistory() {
       <PageHeader
         className="mb-2"
         title={t("header.title")}
-        badge={{ label: t("header.archive", { total: formatNumber(totalOrders) }), icon: CheckCircle2, tone: "success" }}
+        badge={{ label: t("header.archive", { total: formatNumber(totalOrders) }), icon: CheckCircle2, tone: "role" }}
         description={t("header.subtitle")}
         actions={
         /* Plant Filter Dropdown */
@@ -150,7 +150,7 @@ export default function OrderHistory() {
               setPlantFilter(e.target.value);
               setPage(1);
             }}
-            className="h-10 pl-9 pr-9 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-800 shadow-2xs hover:border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer appearance-none min-w-[200px]"
+            className="h-10 pl-9 pr-9 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-800 shadow-2xs hover:border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all cursor-pointer appearance-none min-w-[200px]"
             title={t("filters.plantTitle")}
           >
             <option value="ALL">{t("filters.allPlants")}</option>
@@ -167,12 +167,12 @@ export default function OrderHistory() {
       />
 
       {/* Multi-PO Search Bar */}
-      <div className="relative flex flex-wrap items-center gap-1.5 min-h-[42px] pl-10 pr-9 py-1.5 text-sm border border-gray-200 rounded-xl focus-within:ring-2 focus-within:ring-blue-500 bg-white shadow-2xs">
+      <div className="relative flex flex-wrap items-center gap-1.5 min-h-[42px] pl-10 pr-9 py-1.5 text-sm border border-gray-200 rounded-xl focus-within:ring-2 focus-within:ring-brand-500 bg-white shadow-2xs">
         <Search className="absolute left-3.5 top-[13px] w-4 h-4 text-gray-400 pointer-events-none" />
         {poChips.map((chip) => (
           <span
             key={chip}
-            className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 text-xs font-mono font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200"
+            className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 text-xs font-mono font-semibold rounded-md bg-brand-50 text-brand-700 border border-brand-200"
           >
             {chip}
             <button
@@ -214,7 +214,7 @@ export default function OrderHistory() {
       <div className="flex-1 min-h-0 flex flex-col bg-white rounded-t-xl border-x border-t border-slate-200 shadow-2xs overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center py-24 text-gray-400">
-            <RefreshCw className="w-6 h-6 animate-spin mr-2 text-emerald-600" />
+            <RefreshCw className="w-6 h-6 animate-spin mr-2 text-brand-600" />
             {t("loading")}
           </div>
         ) : orders.length === 0 ? (
@@ -231,7 +231,7 @@ export default function OrderHistory() {
                   setPlantFilter("ALL");
                   clearSearch();
                 }}
-                className="mt-4 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors cursor-pointer"
+                className="mt-4 px-3 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors cursor-pointer"
               >
                 {t("empty.resetFilters")}
               </button>

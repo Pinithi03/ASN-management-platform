@@ -337,7 +337,7 @@ export default function NotificationsPanel({ open, onClose, anchor, isAdmin }: N
                           onClick={() => openItem(n)}
                           className={cn(
                             "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:bg-slate-50",
-                            !n.read && "bg-blue-50/40"
+                            !n.read && "bg-brand-50/40"
                           )}
                         >
                           <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", style.tone)}>

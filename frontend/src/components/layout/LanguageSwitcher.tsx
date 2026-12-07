@@ -92,7 +92,7 @@ export default function LanguageSwitcher({ collapsed = false }: LanguageSwitcher
               )}
             >
               <span>{LANGUAGE_NAMES[lang]}</span>
-              {lang === active && <Check className="w-3.5 h-3.5 text-emerald-600" />}
+              {lang === active && <Check className="w-3.5 h-3.5 text-brand-600" />}
             </button>
           ))}
         </div>

@@ -113,8 +113,8 @@ export default function EmailInbox() {
         title={isAdmin ? "Email Inbox" : t("layout:nav.myEmails")}
         badge={{
           label: t("emails:inbox.autoSync"),
-          icon: <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />,
-          tone: "success",
+          icon: <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />,
+          tone: "role",
         }}
         // Sync is admin-only; suppliers rely on the automatic sync shown in the badge.
         actions={isAdmin ? (
@@ -205,7 +205,7 @@ export default function EmailInbox() {
       <div className="w-full">
         {isLoading ? (
           <div className="flex items-center justify-center py-20 text-slate-400 bg-white rounded-xl border border-slate-200">
-            <RefreshCw className="w-5 h-5 animate-spin mr-2 text-blue-600" />
+            <RefreshCw className="w-5 h-5 animate-spin mr-2 text-brand-600" />
             {t("emails:inbox.loading")}
           </div>
         ) : emails.length === 0 ? (

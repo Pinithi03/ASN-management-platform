@@ -586,7 +586,7 @@ export default function PurchaseOrderLines({ mode }: PurchaseOrderLinesProps = {
               <button
                 type="button"
                 onClick={() => selectPlant("ALL")}
-                className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
                 title={t("purchaseOrders:shared.switchPlant")}
               >
                 <Factory className="w-3.5 h-3.5" />
@@ -808,7 +808,7 @@ export default function PurchaseOrderLines({ mode }: PurchaseOrderLinesProps = {
             <div className="flex-1 relative" ref={dropdownRef}>
               <div
                 onClick={() => inputRef.current?.focus()}
-                className="relative flex flex-wrap items-center gap-1.5 min-h-[42px] pl-10 pr-9 py-1.5 text-sm border border-gray-200 rounded-xl focus-within:ring-2 focus-within:ring-blue-500 bg-white shadow-2xs cursor-text"
+                className="relative flex flex-wrap items-center gap-1.5 min-h-[42px] pl-10 pr-9 py-1.5 text-sm border border-gray-200 rounded-xl focus-within:ring-2 focus-within:ring-brand-500 bg-white shadow-2xs cursor-text"
               >
                 <Search className="absolute left-3.5 top-[13px] w-4 h-4 text-gray-400 pointer-events-none" />
                 {poChips.map((chip) => (
@@ -896,11 +896,11 @@ export default function PurchaseOrderLines({ mode }: PurchaseOrderLinesProps = {
                           className={cn(
                             "px-3.5 py-2 flex items-center gap-2.5 cursor-pointer transition-colors text-left",
                             isHighlighted
-                              ? "bg-blue-50/90 text-blue-900"
+                              ? "bg-brand-50/90 text-brand-900"
                               : "hover:bg-gray-50 text-gray-800"
                           )}
                         >
-                          <Search className={cn("w-3.5 h-3.5 shrink-0", isHighlighted ? "text-blue-600" : "text-gray-400")} />
+                          <Search className={cn("w-3.5 h-3.5 shrink-0", isHighlighted ? "text-brand-600" : "text-gray-400")} />
                           <span className="font-mono font-semibold text-sm">{poNum}</span>
                         </div>
                       );
@@ -921,7 +921,7 @@ export default function PurchaseOrderLines({ mode }: PurchaseOrderLinesProps = {
                   setPage(1);
                 }}
                 title={t("purchaseOrders:shared.filterDeliveryDate")}
-                className="pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700 shadow-2xs font-medium min-h-[42px]"
+                className="pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white text-gray-700 shadow-2xs font-medium min-h-[42px]"
               />
               {deliveryDateFilter && (
                 <button
@@ -943,7 +943,7 @@ export default function PurchaseOrderLines({ mode }: PurchaseOrderLinesProps = {
           <div className="flex-1 min-h-0 flex flex-col bg-white rounded-t-xl border-x border-t border-slate-200 shadow-2xs overflow-hidden">
             {isLoading ? (
               <div className="flex items-center justify-center py-24 text-gray-400">
-                <RefreshCw className="w-6 h-6 animate-spin mr-2 text-blue-500" />
+                <RefreshCw className="w-6 h-6 animate-spin mr-2 text-brand-500" />
                 {t("purchaseOrderLines:loading")}
               </div>
             ) : lines.length === 0 ? (
@@ -975,7 +975,7 @@ export default function PurchaseOrderLines({ mode }: PurchaseOrderLinesProps = {
                   <button
                     type="button"
                     onClick={() => selectPlant("ALL")}
-                    className="px-3 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-semibold text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors cursor-pointer"
                   >
                     {t("purchaseOrderLines:empty.changePlant")}
                   </button>
@@ -1026,7 +1026,7 @@ export default function PurchaseOrderLines({ mode }: PurchaseOrderLinesProps = {
                               ? isSupplier
                                 ? "bg-emerald-50/90 hover:bg-emerald-100/80 border-l-4 border-l-emerald-600"
                                 : "bg-blue-50/90 hover:bg-blue-100/80 border-l-4 border-l-blue-600"
-                              : "bg-white even:bg-gray-100 hover:bg-blue-50/70"
+                              : "bg-white even:bg-gray-100 hover:bg-brand-50/70"
                           )}
                         >
                           {/* Multi-line Checkbox */}
