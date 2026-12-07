@@ -29,9 +29,9 @@ export default function XmlPanel({ title, xmlContent, asnId }: XmlPanelProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [recipient, setRecipient] = useState<string>(() => {
     try {
-      return localStorage.getItem("asn_iungo_dispatch_recipient") || "edi@orders.buyer.org";
+      return localStorage.getItem("asn_iungo_dispatch_recipient") || "";
     } catch {
-      return "edi@orders.buyer.org";
+      return "";
     }
   });
 

@@ -18,6 +18,7 @@ from app.api.v1.endpoints import (
     health,
     notifications,
     purchase_orders,
+    settings,
     shipments,
     suppliers,
     users,
@@ -80,6 +81,12 @@ api_router.include_router(
     notifications.router,
     prefix="/notifications",
     tags=["Notifications"],
+    dependencies=_auth_dep,
+)
+api_router.include_router(
+    settings.router,
+    prefix="/settings",
+    tags=["Settings"],
     dependencies=_auth_dep,
 )
 api_router.include_router(

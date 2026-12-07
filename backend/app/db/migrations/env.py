@@ -22,7 +22,10 @@ config = context.config
 
 # Setup logging from alembic.ini
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # disable_existing_loggers=False: migrations run inside the app at startup, and
+    # the default (True) switched off uvicorn's error logger, so 500 errors never
+    # printed a traceback.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Set target metadata for autogenerate
 target_metadata = Base.metadata

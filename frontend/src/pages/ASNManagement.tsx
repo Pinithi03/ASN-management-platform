@@ -38,7 +38,7 @@ export default function ASNManagement(){
   const [showConfirmSend, setShowConfirmSend] = useState(false);
   const [sendingAsn, setSendingAsn] = useState(false);
   const [dispatchEmail, setDispatchEmail] = useState<string>(
-    () => localStorage.getItem("asn_iungo_dispatch_recipient") || "edi@orders.buyer.org"
+    () => localStorage.getItem("asn_iungo_dispatch_recipient") || ""
   );
 
   useEffect(() => {
@@ -280,7 +280,7 @@ export default function ASNManagement(){
                     value={dispatchEmail}
                     readOnly={!isAdmin}
                     onChange={(e) => setDispatchEmail(e.target.value)}
-                    placeholder="edi@orders.buyer.org"
+                    placeholder="IUNGO dispatch email"
                     className="w-full bg-transparent text-slate-800 font-mono font-semibold text-xs focus:outline-none read-only:cursor-default"
                   />
                 </div>

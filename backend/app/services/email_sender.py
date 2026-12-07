@@ -18,6 +18,64 @@ from app.services.welcome_email_texts import WELCOME_TEXTS
 logger = logging.getLogger(__name__)
 
 
+def resolve_dispatch_smtp(smtp_config: Optional[dict] = None) -> dict:
+    """
+    The SMTP settings ASN dispatch emails really use: the admin's override from
+    the Settings page (smtp_config, already decrypted) where set, otherwise the
+    server's SMTP_* environment settings. Shared by the sender and by the
+    Settings page's "Test connection", so the test checks the real thing.
+    """
+    import os
+
+    settings = get_settings()
+    cfg = smtp_config or {}
+    host = (cfg.get("smtp_host") or "").strip() or settings.SMTP_HOST or "mailpit"
+    port = int(cfg.get("smtp_port") or settings.SMTP_PORT or 1025)
+    smtp_user = (cfg.get("smtp_username") or "").strip() or settings.SMTP_USER or settings.SMTP_USERNAME
+    smtp_pass = cfg.get("smtp_password") or settings.SMTP_PASSWORD
+    use_tls = cfg.get("smtp_use_tls") if cfg.get("smtp_use_tls") is not None else settings.SMTP_USE_TLS
+
+    # If SMTP is still at default mailpit without credentials, fall back to configured credentials in env
+    if host in ("", "mailpit") and not smtp_user:
+        fallback_user = os.environ.get("SMTP_USERNAME") or os.environ.get("SMTP_USER") or os.environ.get("IMAP_USERNAME") or ""
+        fallback_pass = os.environ.get("SMTP_PASSWORD") or os.environ.get("IMAP_PASSWORD") or ""
+        if fallback_user and fallback_pass:
+            host = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
+            port = int(os.environ.get("SMTP_PORT") or 587)
+            smtp_user = fallback_user.strip()
+            smtp_pass = fallback_pass.strip()
+            use_tls = True
+
+    configured_from = (cfg.get("smtp_from_address") or "").strip() or settings.SMTP_FROM_EMAIL
+    if smtp_user and (not configured_from or "asnplatform.local" in configured_from or "asn-platform.local" in configured_from):
+        sender = f"ASN Platform <{smtp_user}>"
+    else:
+        sender = configured_from or "ASN Dispatch <no-reply@asn-platform.local>"
+
+    return {
+        "host": host,
+        "port": port,
+        "username": smtp_user,
+        "password": smtp_pass,
+        "use_tls": bool(use_tls),
+        "sender": sender,
+        "source": "settings_page" if (cfg.get("smtp_host") or "").strip() else "server_env",
+    }
+
+
+def open_smtp(host: str, port: int, use_tls: bool, username: str, password: str, timeout: float = 15.0):
+    """Connect (SSL on 465, else optional STARTTLS) and log in. Caller must quit()."""
+    if port == 465:
+        server = smtplib.SMTP_SSL(host=host, port=port, timeout=timeout)
+    else:
+        server = smtplib.SMTP(host=host, port=port, timeout=timeout)
+        if use_tls:
+            server.starttls()
+    if username and password:
+        server.login(username, password)
+    return server
+
+
 def render_supplier_welcome_email(
     supplier_name: str,
     supplier_code: str,
@@ -211,30 +269,10 @@ def send_asn_dispatch_email(
         logger.warning("Skipping ASN dispatch email: no recipient provided for ASN %s", asn_number)
         return False
 
-    cfg = smtp_config or {}
-    host = (cfg.get("smtp_host") or "").strip() or settings.SMTP_HOST or "mailpit"
-    port = int(cfg.get("smtp_port") or settings.SMTP_PORT or 1025)
-    smtp_user = (cfg.get("smtp_username") or "").strip() or settings.SMTP_USER or settings.SMTP_USERNAME
-    smtp_pass = cfg.get("smtp_password") or settings.SMTP_PASSWORD
-    use_tls = cfg.get("smtp_use_tls") if cfg.get("smtp_use_tls") is not None else settings.SMTP_USE_TLS
-
-    # If SMTP is still at default mailpit without credentials, fall back to configured Gmail credentials in env
-    if host in ("", "mailpit") and not smtp_user:
-        import os
-        fallback_user = os.environ.get("SMTP_USERNAME") or os.environ.get("SMTP_USER") or os.environ.get("IMAP_USERNAME") or ""
-        fallback_pass = os.environ.get("SMTP_PASSWORD") or os.environ.get("IMAP_PASSWORD") or ""
-        if fallback_user and fallback_pass:
-            host = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
-            port = int(os.environ.get("SMTP_PORT") or 587)
-            smtp_user = fallback_user.strip()
-            smtp_pass = fallback_pass.strip()
-            use_tls = True
-
-    configured_from = (cfg.get("smtp_from_address") or "").strip() or settings.SMTP_FROM_EMAIL
-    if smtp_user and (not configured_from or "asnplatform.local" in configured_from or "asn-platform.local" in configured_from):
-        sender = f"ASN Platform <{smtp_user}>"
-    else:
-        sender = configured_from or "ASN Dispatch <no-reply@asn-platform.local>"
+    smtp = resolve_dispatch_smtp(smtp_config)
+    host, port = smtp["host"], smtp["port"]
+    smtp_user, smtp_pass, use_tls = smtp["username"], smtp["password"], smtp["use_tls"]
+    sender = smtp["sender"]
 
     from email.mime.application import MIMEApplication
     from datetime import datetime
