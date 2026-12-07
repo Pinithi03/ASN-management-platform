@@ -86,3 +86,4 @@ backend/app/data/
 
 # Translation review exports (npm run i18n:export)
 i18n-review*.csv
+.deploy.lock
