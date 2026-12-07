@@ -175,6 +175,49 @@ ssh -L 8080:127.0.0.1:8080 <user>@<server>
 
 ## Updating
 
+**Normally: automatic.** Merge a PR into `main`. GitHub Actions (`.github/workflows/ci.yml`)
+runs the backend tests (including the end-to-end test), the frontend build and tests, and the
+production Docker builds. If all pass, `deploy.yml` logs in to the server and runs
+`scripts/deploy.sh <commit>`, which:
+
+1. backs up the server
+2. checks out that commit
+3. rebuilds the containers and checks that the site is healthy
+4. rolls back to the previous commit if it isn't
+
+To redeploy by hand, go to **Actions → Deploy → Run workflow**. Leave the SHA empty to deploy the latest `main`.
+
+Release flow: feature branch → PR to `development` (CI runs) → test on the Mac → PR
+`development` → `main` → merge = deploy.
+
+### One-time CI/CD setup
+
+1. On the Mac, create a key used only by GitHub, then print the private key, the public key, and the server's host key:
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/.ssh/ans_github_deploy
+   cat ~/.ssh/ans_github_deploy        # → secret VPS_SSH_KEY (whole file)
+   cat ~/.ssh/ans_github_deploy.pub    # → step 2
+   ssh-keyscan -t ed25519 <server-ip>  # → secret VPS_KNOWN_HOSTS
+   ```
+2. On the server, as `deploy`, add **one line** to `~/.ssh/authorized_keys`. The key can then only run
+   the deploy script: no shell, no tunnels.
+   ```
+   command="cd /opt/ans && git fetch -q origin main && git show FETCH_HEAD:scripts/deploy.sh > /tmp/ans-deploy.sh && APP_DIR=/opt/ans bash /tmp/ans-deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty <contents of ans_github_deploy.pub>
+   ```
+3. In GitHub, go to **Settings → Environments → New environment `production`** and add the secrets
+   `VPS_HOST` (server IP), `VPS_SSH_KEY` and `VPS_KNOWN_HOSTS`. Optional: under **Required reviewers**, add
+   yourself so every deploy waits for a click.
+4. Delete the private key from the Mac once it is in GitHub (`rm ~/.ssh/ans_github_deploy`).
+
+### By hand (same thing the pipeline does)
+
+```bash
+cd /opt/ans
+bash scripts/deploy.sh "$(git ls-remote origin refs/heads/main | cut -f1)"
+```
+
+Or the old way, without backup or rollback:
+
 ```bash
 cd /opt/ans
 git pull
