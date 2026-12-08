@@ -1,0 +1,105 @@
+{
+  "header": {
+    "title": "Overview"
+  },
+  "loading": "Loading overview…",
+  "loadFailed": "The overview could not be loaded. It will try again automatically.",
+  "kpi": {
+    "open": {
+      "label": "Open orders",
+      "value_one": "{{count}} PO",
+      "value_other": "{{count}} POs",
+      "helper": "{{count}} partially shipped"
+    },
+    "overdue": {
+      "label": "Overdue",
+      "value_one": "{{count}} order",
+      "value_other": "{{count}} orders",
+      "helper": "Delivery date has passed"
+    },
+    "due7": {
+      "label": "Due in 7 days",
+      "value_one": "{{count}} order",
+      "value_other": "{{count}} orders",
+      "helper": "{{count}} within 3 days"
+    },
+    "dispatched": {
+      "label": "Dispatched this month",
+      "value": "{{pieces}} pcs",
+      "helper": "{{cartons}} cartons · {{shipments}} shipments",
+      "trendUp": "↑ {{percent}}% vs last month",
+      "trendDown": "↓ {{percent}}% vs last month"
+    }
+  },
+  "monthly": {
+    "title": "Monthly dispatch",
+    "seriesPieces": "Pieces",
+    "tooltipCartons": "{{cartons}} cartons · {{shipments}} shipments",
+    "thisMonth": "This month: <strong>{{value}} pcs</strong>",
+    "empty": "No dispatches yet"
+  },
+  "status": {
+    "title": "Order status",
+    "open": "Open",
+    "partiallyShipped": "Partially shipped",
+    "shipped": "Shipped",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "other": "Other",
+    "centre": "POs",
+    "updatedByCustomer": "{{count}} updated by customer",
+    "empty": "No orders yet"
+  },
+  "deadlines": {
+    "title": "Delivery deadlines",
+    "overdue": "Overdue",
+    "due3": "≤ 3 days",
+    "due7": "4–7 days",
+    "onTrack": "On track",
+    "seriesOrders": "Orders",
+    "noDate": "{{count}} without a delivery date",
+    "empty": "No open orders"
+  },
+  "plants": {
+    "title": "Manufacturing destinations",
+    "open": "{{count}} open",
+    "dispatched": "{{pieces}} pcs ({{cartons}} cartons)",
+    "noOrders": "No orders yet",
+    "other": "Other / unknown",
+    "openTitle": "Open purchase orders for {{plant}}"
+  },
+  "dueSoon": {
+    "title": "Deliveries due soon",
+    "empty": "No open orders",
+    "daysLeft": "{{days}}d left",
+    "dueToday": "Due today",
+    "dueTomorrow": "Due tomorrow",
+    "overdue": "Overdue ({{days}}d)",
+    "packNow": "Pack now",
+    "partial": "Partial",
+    "target": "Target: {{date}} · Quantity:",
+    "unnamedPo": "Unnamed PO"
+  },
+  "recent": {
+    "title": "Recent dispatches",
+    "none": "No dispatches yet",
+    "line": "{{plant}} · {{cartons}} cartons · {{pieces}} pcs"
+  },
+  "suppliers": {
+    "title": "Supplier performance",
+    "all": "All suppliers",
+    "open": "{{count}} open",
+    "pieces": "{{pieces}} pcs",
+    "detail": "{{cartons}} cartons · {{shipments}} shipments",
+    "pending": "No dispatches yet",
+    "empty": "No supplier activity yet"
+  },
+  "links": {
+    "allOrders": "All orders",
+    "allShipments": "All shipments"
+  },
+  "fallback": {
+    "apparelItem": "Apparel item",
+    "noDate": "No date"
+  }
+}

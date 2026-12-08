@@ -1,0 +1,102 @@
+{
+  "header": {
+    "title": "概览"
+  },
+  "loading": "正在加载概览…",
+  "loadFailed": "无法加载概览，系统将自动重试。",
+  "kpi": {
+    "open": {
+      "label": "未完成订单",
+      "value_other": "{{count}} 个采购订单",
+      "helper": "{{count}} 个部分发货"
+    },
+    "overdue": {
+      "label": "已逾期",
+      "value_other": "{{count}} 个订单",
+      "helper": "交货日期已过"
+    },
+    "due7": {
+      "label": "7 天内到期",
+      "value_other": "{{count}} 个订单",
+      "helper": "{{count}} 个在 3 天内"
+    },
+    "dispatched": {
+      "label": "本月已发货",
+      "value": "{{pieces}} 件",
+      "helper": "{{cartons}} 箱 · {{shipments}} 次发运",
+      "trendUp": "较上月 ↑ {{percent}}%",
+      "trendDown": "较上月 ↓ {{percent}}%"
+    }
+  },
+  "monthly": {
+    "title": "每月发货量",
+    "seriesPieces": "件数",
+    "tooltipCartons": "{{cartons}} 箱 · {{shipments}} 次发运",
+    "thisMonth": "本月：<strong>{{value}} 件</strong>",
+    "empty": "暂无发货"
+  },
+  "status": {
+    "title": "订单状态",
+    "open": "未处理",
+    "partiallyShipped": "部分发货",
+    "shipped": "已发货",
+    "completed": "已完成",
+    "cancelled": "已取消",
+    "other": "其他",
+    "centre": "订单",
+    "updatedByCustomer": "{{count}} 个被客户更新",
+    "empty": "暂无订单"
+  },
+  "deadlines": {
+    "title": "交货期限",
+    "overdue": "已逾期",
+    "due3": "≤ 3 天",
+    "due7": "4–7 天",
+    "onTrack": "正常",
+    "seriesOrders": "订单",
+    "noDate": "{{count}} 个没有交货日期",
+    "empty": "没有未完成的订单"
+  },
+  "plants": {
+    "title": "生产目的地",
+    "open": "{{count}} 个未完成",
+    "dispatched": "{{pieces}} 件（{{cartons}} 箱）",
+    "noOrders": "暂无订单",
+    "other": "其他 / 未知",
+    "openTitle": "打开 {{plant}} 的采购订单"
+  },
+  "dueSoon": {
+    "title": "即将到期的交货",
+    "empty": "没有未完成的订单",
+    "daysLeft": "剩余 {{days}} 天",
+    "dueToday": "今天到期",
+    "dueTomorrow": "明天到期",
+    "overdue": "逾期 {{days}} 天",
+    "packNow": "立即装箱",
+    "partial": "部分",
+    "target": "交货：{{date}} · 数量：",
+    "unnamedPo": "未命名订单"
+  },
+  "recent": {
+    "title": "最近发货",
+    "none": "暂无发货",
+    "line": "{{plant}} · {{cartons}} 箱 · {{pieces}} 件"
+  },
+  "suppliers": {
+    "title": "供应商表现",
+    "all": "所有供应商",
+    "open": "{{count}} 个未完成",
+    "pieces": "{{pieces}} 件",
+    "detail": "{{cartons}} 箱 · {{shipments}} 次发运",
+    "pending": "暂无发货",
+    "empty": "暂无供应商活动"
+  },
+  "links": {
+    "allOrders": "所有订单",
+    "allShipments": "所有发运"
+  },
+  "fallback": {
+    "apparelItem": "服装物品",
+    "noDate": "无日期"
+  }
+}

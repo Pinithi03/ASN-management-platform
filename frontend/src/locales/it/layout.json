@@ -1,0 +1,117 @@
+{
+  "auth": {
+    "couldNotConnect": "Impossibile connettersi al server di accesso.",
+    "redirectingToLogin": "Reindirizzamento all'accesso…",
+    "signingIn": "Accesso in corso…",
+    "unableToSignIn": "Impossibile accedere"
+  },
+  "language": {
+    "change": "Cambia lingua"
+  },
+  "lockout": {
+    "accountRevoked": "Account revocato",
+    "accountSuspended": "Account sospeso",
+    "contact": "Contatta l'amministrazione all'indirizzo <link>{{email}}</link> per risolvere lo stato del tuo account.",
+    "revokedMessage": "Questo account fornitore è stato rimosso. L'accesso alla piattaforma è stato disattivato.",
+    "revokedTitle": "Accesso all'account revocato",
+    "suspendedMessage": "Il tuo account partner fornitore è attualmente sospeso dall'amministrazione centrale.",
+    "suspendedTitle": "Account temporaneamente sospeso"
+  },
+  "nav": {
+    "account": "Account",
+    "drafts": "Bozze",
+    "excelDrop": "Caricamento Excel",
+    "main": "Principale",
+    "manualProcess": "Processo manuale",
+    "myEmails": "Le mie email",
+    "orderHistory": "Storico ordini",
+    "overview": "Panoramica",
+    "profile": "Profilo",
+    "purchaseOrderLines": "Righe ordine d'acquisto",
+    "purchaseOrders": "Ordini d'acquisto",
+    "shipments": "Spedizioni"
+  },
+  "notifications": {
+    "markAllRead": "Segna tutto come letto",
+    "noUnread": "Nessuna notifica non letta",
+    "title": "Notifiche",
+    "today": "Oggi",
+    "yesterday": "Ieri",
+    "earlier": "Precedenti",
+    "close": "Chiudi notifiche",
+    "tabUnread": "Non lette",
+    "tabAll": "Tutte",
+    "loadFailed": "Impossibile caricare le notifiche. Riprova tra poco.",
+    "empty": "Nessuna notifica",
+    "unread": "Non letta",
+    "loadMore": "Carica altre",
+    "viewAllPos": "Vedi tutti gli ordini di acquisto",
+    "bellWithUnread": "Notifiche, {{count}} non lette"
+  },
+  "sidebar": {
+    "collapse": "Comprimi barra laterale",
+    "expand": "Espandi barra laterale",
+    "supplierPortal": "Portale fornitori",
+    "toggleMenu": "Mostra/nascondi menu",
+    "resize": "Ridimensiona la barra laterale"
+  },
+  "signOut": {
+    "confirmMessage": "Vuoi davvero terminare la sessione corrente?",
+    "title": "Esci"
+  },
+  "user": {
+    "supplier": "Fornitore",
+    "supplierPartner": "Partner fornitore"
+  },
+  "navCounts": {
+    "aria": "{{label}}, {{total}} in totale",
+    "ariaWithNew": "{{label}}, {{total}} in totale, {{fresh}} nuovi",
+    "tooltip": "{{fresh}} nuovi · {{total}} in totale"
+  },
+  "notif": {
+    "PO_RECEIVED": {
+      "title": "Nuovo ordine di acquisto",
+      "desc": "L'OdA {{po}} è stato assegnato a te."
+    },
+    "PO_UPDATED": {
+      "title": "Ordine di acquisto aggiornato",
+      "desc": "L'OdA {{po}} è stato aggiornato (versione {{version}})."
+    },
+    "SHIPMENT_CREATED": {
+      "title": "Spedizione creata",
+      "desc": "La spedizione {{shipment}} con {{cartons}} colli è stata creata."
+    },
+    "ASN_DISPATCHED": {
+      "title": "ASN inviato a IUNGO",
+      "desc": "L'ASN della spedizione {{shipment}} è stato inviato a {{recipient}}."
+    },
+    "ASN_DISPATCH_FAILED": {
+      "title": "Impossibile inviare l'ASN",
+      "desc": "Impossibile inviare l'ASN della spedizione {{shipment}} a {{recipient}}. Apri la spedizione e invialo di nuovo."
+    },
+    "SUPPLIER_ONBOARDED": {
+      "title": "Fornitore registrato",
+      "desc": "{{name}} ({{code}}) è stato registrato."
+    },
+    "SUPPLIER_AUTO_DETECTED": {
+      "title": "Nuovo fornitore rilevato",
+      "desc": "{{name}} ({{code}}) è stato trovato in un'email di OdA in arrivo e va verificato."
+    },
+    "SUPPLIER_NOT_ONBOARDED": {
+      "title": "Fornitore non registrato",
+      "desc": "L'OdA {{po}} è arrivato per il codice fornitore {{code}}, che non è ancora registrato. Registra il fornitore per dargli accesso."
+    },
+    "SUPPLIER_ARCHIVED": {
+      "title": "Fornitore archiviato",
+      "desc": "{{name}} ({{code}}) è stato archiviato e non può più accedere."
+    },
+    "SUPPLIER_RESTORED": {
+      "title": "Fornitore ripristinato",
+      "desc": "{{name}} ({{code}}) è stato ripristinato."
+    },
+    "EMAIL_PARSE_ERROR": {
+      "title": "Email da verificare",
+      "desc": "Nessun ordine di acquisto letto da \"{{subject}}\"."
+    }
+  }
+}

@@ -1,112 +1,131 @@
 # ============================================================
-# CI Pipeline — ANS Management Platform
+# CI — ANS Management Platform
+# ============================================================
+# Runs on every pull request and push to development / main:
+#   backend   — Postgres 16, all migrations, all tests (incl. the
+#               end-to-end PO email → ASN dispatch test)
+#   frontend  — i18n check, type check, production build, unit tests
+#   docker    — builds the production images exactly as the VPS does
+#               (catches Dockerfile mistakes before anyone pulls)
+# A push to main that passes all three deploys to the VPS
+# (see deploy.yml).
 # ============================================================
 name: CI
 
-# TEMPORARILY DISABLED — auto-trigger commented out until Sprint 1+ code is ready
-# To re-enable: uncomment push/pull_request and remove workflow_dispatch
-#
-# on:
-#   push:
-#     branches: [main, development]
-#   pull_request:
-#     branches: [main, development]
-
 on:
-  workflow_dispatch:  # Manual trigger only — run from GitHub Actions tab when ready
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
-  backend-lint:
-    name: Backend — Lint & Type Check
+  backend:
+    name: Backend — migrations & tests
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -e ".[dev]"
-        working-directory: backend
-      - run: ruff check app/ tests/
-        working-directory: backend
-      - run: ruff format --check app/ tests/
-        working-directory: backend
-      - run: mypy app/
-        working-directory: backend
-
-  backend-test:
-    name: Backend — Tests
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: ans_test
-          POSTGRES_USER: test_user
-          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: ans_platform
+          POSTGRES_USER: ans_user
+          POSTGRES_PASSWORD: ci_test_pass
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U test_user"
-          --health-interval 10s
+          --health-cmd "pg_isready -U ans_user -d ans_platform"
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://ans_user:ci_test_pass@localhost:5432/ans_platform
+      SECRET_KEY: ci-only-test-secret-key-not-used-anywhere-else
+      ENVIRONMENT: development
+      IMAP_USERNAME: ""
+      IMAP_PASSWORD: ""
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.12"   # same as backend/Dockerfile
           cache: pip
-      - run: pip install -e ".[dev]"
-        working-directory: backend
-      - run: pytest tests/ -v --tb=short --cov=app --cov-report=xml
-        working-directory: backend
-        env:
-          DATABASE_URL: postgresql+asyncpg://test_user:test_pass@localhost:5432/ans_test
-          REDIS_URL: redis://localhost:6379/0
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install
+        # requirements.txt is what the Docker image installs; pyproject adds the test tools
+        run: pip install -r requirements.txt -e ".[dev]"
+      - name: Migrations (fresh database, like a first deploy)
+        run: alembic upgrade head
+      - name: Migrations are reversible one step and re-applicable
+        run: alembic downgrade -1 && alembic upgrade head
+      - name: Tests
+        run: pytest -q -p no:cacheprovider
 
-  frontend-lint:
-    name: Frontend — Lint & Type Check
+  frontend:
+    name: Frontend — type check, build & tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "20"   # same as frontend/Dockerfile
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-        working-directory: frontend
-      - run: npm run lint
-        working-directory: frontend
-      - run: npm run type-check
-        working-directory: frontend
+      - name: Build (i18n check + tsc + vite)
+        run: npm run build
+      - name: Unit tests
+        run: npx vitest run
 
-  frontend-test:
-    name: Frontend — Tests
+  docker:
+    name: Docker — production images
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-        working-directory: frontend
-      - run: npm test -- --run
-        working-directory: frontend
+      - name: Dummy .env (only so compose can resolve required values)
+        run: |
+          cat > .env <<'EOF'
+          DOMAIN=ci.example.invalid
+          PORTAL_URL=https://ci.example.invalid
+          KEYCLOAK_PUBLIC_URL=https://ci.example.invalid/auth
+          SECRET_KEY=ci-dummy
+          POSTGRES_PASSWORD=ci-dummy
+          RABBITMQ_PASSWORD=ci-dummy
+          MINIO_ROOT_PASSWORD=ci-dummy-password
+          KEYCLOAK_DB_PASSWORD=ci-dummy
+          KEYCLOAK_CLIENT_SECRET=ci-dummy
+          KC_BOOTSTRAP_ADMIN_USERNAME=ci-dummy
+          KC_BOOTSTRAP_ADMIN_PASSWORD=ci-dummy
+          FLOWER_USER=ci-dummy
+          FLOWER_PASSWORD=ci-dummy
+          EOF
+      - name: Compose files are valid
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
+      - name: Build production images
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml build backend frontend nginx
 
-  docker-build:
-    name: Docker — Build Images
-    runs-on: ubuntu-latest
-    needs: [backend-test, frontend-test]
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -t ans-backend ./backend
-      - run: docker build -t ans-automation ./automation
-      - run: docker build -t ans-frontend ./frontend
+  deploy:
+    name: Deploy to VPS
+    needs: [backend, frontend, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.sha }}
+    secrets: inherit

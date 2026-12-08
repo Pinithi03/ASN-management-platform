@@ -1,0 +1,94 @@
+# ============================================================
+# Deploy — ANS Management Platform → Hostinger VPS
+# ============================================================
+# Called by ci.yml after a push to main passes all checks, or run
+# by hand from the Actions tab ("Run workflow") to redeploy a commit.
+#
+# GitHub logs in to the VPS as the deploy user with a key that can
+# ONLY run scripts/deploy.sh (forced command in authorized_keys), and
+# passes the commit to deploy. deploy.sh backs up, builds, checks
+# health and rolls back by itself if the new version is unhealthy.
+#
+# Secrets (Settings → Environments → production):
+#   VPS_HOST         server IP, e.g. 189.31.44.120
+#   VPS_SSH_KEY      private deploy key (the whole file)
+#   VPS_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 <VPS_HOST>
+# ============================================================
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to deploy
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA to deploy (leave empty for the latest main)
+        required: false
+        type: string
+
+# Never two deploys at the same time; a newer one waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://portal.asnportal.tech
+    steps:
+      - name: Work out the commit
+        id: commit
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref="${INPUT_REF:-}"
+          if [ -z "$ref" ]; then
+            ref="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          fi
+          if ! printf '%s' "$ref" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Expected a full 40-character commit SHA, got '$ref'"; exit 1
+          fi
+          echo "sha=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_KNOWN_HOSTS" ] || [ -z "$VPS_HOST" ]; then
+            echo "::error::Set VPS_HOST, VPS_SSH_KEY and VPS_KNOWN_HOSTS in the 'production' environment secrets."; exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      - name: Run deploy.sh on the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          # The key's forced command runs deploy.sh; the SHA is passed as the command.
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 -o ConnectTimeout=20 \
+              "deploy@${VPS_HOST}" "$SHA"
+
+      - name: Check the live site from outside
+        run: |
+          for path in /api/v1/health /; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://portal.asnportal.tech${path}")"
+            echo "${path} → ${code}"
+            [ "$code" = "200" ] || { echo "::error::https://portal.asnportal.tech${path} returned ${code}"; exit 1; }
+          done

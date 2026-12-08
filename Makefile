@@ -1,5 +1,5 @@
 # ============================================================
-# ANS Management Platform — Makefile
+# ASN Management Platform — Makefile
 # ============================================================
 # Usage: make <target>
 # Run `make help` to see all available targets.
@@ -11,7 +11,8 @@
         worker-start beat-start flower-start \
         docker-up docker-down docker-logs docker-build infra-up \
         db-migrate db-upgrade db-downgrade db-seed \
-        test lint clean healthcheck
+        test lint clean healthcheck \
+        keycloak-db keycloak-seed keycloak-logs
 
 # ── Colors ──────────────────────────────────────────────────
 BLUE  := \033[0;34m
@@ -22,7 +23,7 @@ RESET := \033[0m
 # ── Help ────────────────────────────────────────────────────
 help: ## Show this help message
 	@echo ""
-	@echo "$(BLUE)ANS Management Platform$(RESET) — Development Commands"
+	@echo "$(BLUE)ASN Management Platform$(RESET) — Development Commands"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
@@ -34,10 +35,10 @@ setup: ## First-time setup (install all dependencies)
 
 # ── Backend (System A) ─────────────────────────────────────
 backend-install: ## Install backend Python dependencies
-	cd backend && pip install -e ".[dev]"
+	cd backend && .venv/Scripts/python.exe -m pip install -e ".[dev]"
 
 backend-dev: ## Run backend dev server (port 8000)
-	cd backend && uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	cd backend && .venv/Scripts/python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 backend-test: ## Run backend tests
 	cd backend && pytest tests/ -v --tb=short
@@ -73,19 +74,29 @@ flower-start: ## Start Flower monitoring UI (port 5555)
 
 # ── Docker ──────────────────────────────────────────────────
 docker-up: ## Start all services via Docker Compose
-	cd docker && docker compose up -d
+	docker compose up -d
 
 docker-down: ## Stop all Docker services
-	cd docker && docker compose down
+	docker compose down
 
 docker-logs: ## Tail Docker service logs
-	cd docker && docker compose logs -f
+	docker compose logs -f
 
 docker-build: ## Rebuild all Docker images
-	cd docker && docker compose build --no-cache
+	docker compose build --no-cache
 
 infra-up: ## Start only infrastructure (DB, Redis, RabbitMQ, MinIO, Keycloak)
-	cd docker && docker compose up -d postgres redis rabbitmq minio keycloak
+	docker compose up -d postgres redis rabbitmq minio keycloak
+
+# ── Keycloak ────────────────────────────────────────────────
+keycloak-db: ## Create Keycloak's database on an EXISTING Postgres volume (new volumes do it automatically)
+	docker compose exec -T postgres bash /docker-entrypoint-initdb.d/02-keycloak-db.sh
+
+keycloak-seed: ## Create dev test users in Keycloak (dev.admin + suppliers; dev only)
+	python scripts/seed_keycloak_dev.py
+
+keycloak-logs: ## Tail Keycloak logs
+	docker compose logs -f keycloak
 
 # ── Database ────────────────────────────────────────────────
 db-migrate: ## Create new Alembic migration (MSG="description")

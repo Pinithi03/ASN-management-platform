@@ -1,0 +1,105 @@
+{
+  "header": {
+    "title": "Panoramica"
+  },
+  "loading": "Caricamento della panoramica…",
+  "loadFailed": "Impossibile caricare la panoramica. Nuovo tentativo automatico a breve.",
+  "kpi": {
+    "open": {
+      "label": "Ordini aperti",
+      "value_one": "{{count}} OdA",
+      "value_other": "{{count}} OdA",
+      "helper": "{{count}} spediti parzialmente"
+    },
+    "overdue": {
+      "label": "In ritardo",
+      "value_one": "{{count}} ordine",
+      "value_other": "{{count}} ordini",
+      "helper": "La data di consegna è passata"
+    },
+    "due7": {
+      "label": "In scadenza entro 7 giorni",
+      "value_one": "{{count}} ordine",
+      "value_other": "{{count}} ordini",
+      "helper": "{{count}} entro 3 giorni"
+    },
+    "dispatched": {
+      "label": "Spedito questo mese",
+      "value": "{{pieces}} pz",
+      "helper": "{{cartons}} colli · {{shipments}} spedizioni",
+      "trendUp": "↑ {{percent}}% rispetto al mese scorso",
+      "trendDown": "↓ {{percent}}% rispetto al mese scorso"
+    }
+  },
+  "monthly": {
+    "title": "Spedizioni mensili",
+    "seriesPieces": "Pezzi",
+    "tooltipCartons": "{{cartons}} colli · {{shipments}} spedizioni",
+    "thisMonth": "Questo mese: <strong>{{value}} pz</strong>",
+    "empty": "Nessuna spedizione ancora"
+  },
+  "status": {
+    "title": "Stato degli ordini",
+    "open": "Aperti",
+    "partiallyShipped": "Spediti parzialmente",
+    "shipped": "Spediti",
+    "completed": "Completati",
+    "cancelled": "Annullati",
+    "other": "Altro",
+    "centre": "OdA",
+    "updatedByCustomer": "{{count}} aggiornati dal cliente",
+    "empty": "Nessun ordine ancora"
+  },
+  "deadlines": {
+    "title": "Scadenze di consegna",
+    "overdue": "In ritardo",
+    "due3": "≤ 3 giorni",
+    "due7": "4–7 giorni",
+    "onTrack": "In linea",
+    "seriesOrders": "Ordini",
+    "noDate": "{{count}} senza data di consegna",
+    "empty": "Nessun ordine aperto"
+  },
+  "plants": {
+    "title": "Destinazioni di produzione",
+    "open": "{{count}} aperti",
+    "dispatched": "{{pieces}} pz ({{cartons}} colli)",
+    "noOrders": "Nessun ordine ancora",
+    "other": "Altro / sconosciuto",
+    "openTitle": "Apri gli ordini di acquisto di {{plant}}"
+  },
+  "dueSoon": {
+    "title": "Consegne in scadenza",
+    "empty": "Nessun ordine aperto",
+    "daysLeft": "{{days}} gg rimasti",
+    "dueToday": "Scade oggi",
+    "dueTomorrow": "Scade domani",
+    "overdue": "In ritardo ({{days}} gg)",
+    "packNow": "Imballa ora",
+    "partial": "Parziale",
+    "target": "Consegna: {{date}} · Quantità:",
+    "unnamedPo": "OdA senza numero"
+  },
+  "recent": {
+    "title": "Spedizioni recenti",
+    "none": "Nessuna spedizione ancora",
+    "line": "{{plant}} · {{cartons}} colli · {{pieces}} pz"
+  },
+  "suppliers": {
+    "title": "Prestazioni dei fornitori",
+    "all": "Tutti i fornitori",
+    "open": "{{count}} aperti",
+    "pieces": "{{pieces}} pz",
+    "detail": "{{cartons}} colli · {{shipments}} spedizioni",
+    "pending": "Nessuna spedizione ancora",
+    "empty": "Nessuna attività dei fornitori"
+  },
+  "links": {
+    "allOrders": "Tutti gli ordini",
+    "allShipments": "Tutte le spedizioni"
+  },
+  "fallback": {
+    "apparelItem": "Articolo di abbigliamento",
+    "noDate": "Nessuna data"
+  }
+}
