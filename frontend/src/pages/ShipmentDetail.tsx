@@ -16,11 +16,10 @@ import { formatDate, formatNumber } from "@/i18n/format";
 import { cn } from "@/utils/cn";
 import { statusBorderClass } from "@/utils/statusStyles";
 import StatusBadge from "@/components/ui/StatusBadge";
+import LabelPrintModal from "@/components/shipments/LabelPrintModal";
 import XmlPanel from "@/components/shipments/XmlPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import {
-  LabelPrintModal,
-  downloadShipmentLabels,
   formatPlantName,
   shipmentStatusLabel,
 } from "@/components/shipments/shared";
@@ -32,8 +31,6 @@ export default function ShipmentDetail() {
   const { shipmentId = "" } = useParams();
   const [copiedHu, setCopiedHu] = useState<string | null>(null);
   const [labelsOpen, setLabelsOpen] = useState(false);
-  const [labelsBusy, setLabelsBusy] = useState(false);
-  const [labelsError, setLabelsError] = useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery<any>({
     queryKey: ["shipmentDetail", shipmentId],
@@ -60,27 +57,13 @@ export default function ShipmentDetail() {
   }, [xmlContent]);
 
   useEffect(() => {
-    if (data?.shipment_number) document.title = `${data.shipment_number} · ANS Portal`;
+    if (data?.shipment_number) document.title = `${data.shipment_number} · ASN Portal`;
   }, [data?.shipment_number]);
 
   const copyHu = (hu: string) => {
     navigator.clipboard.writeText(hu);
     setCopiedHu(hu);
     setTimeout(() => setCopiedHu(null), 2000);
-  };
-
-  const handleLabels = async (size: string, autoPrint: boolean) => {
-    if (!data) return;
-    setLabelsBusy(true);
-    setLabelsError(null);
-    try {
-      await downloadShipmentLabels(data.id, data.shipment_number, size, autoPrint);
-      setLabelsOpen(false);
-    } catch (e) {
-      setLabelsError(t("shipments:labels.downloadFailed", { error: getErrorMessage(e, String(e)) }));
-    } finally {
-      setLabelsBusy(false);
-    }
   };
 
   if (isLoading) {
@@ -140,11 +123,6 @@ export default function ShipmentDetail() {
             {t("shipments:detail.printLabels")}
           </button>
         </div>
-        {labelsError && (
-          <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            {labelsError}
-          </p>
-        )}
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:ml-4 sm:p-4" aria-labelledby="cartons-title">
@@ -212,10 +190,10 @@ export default function ShipmentDetail() {
 
       {labelsOpen && (
         <LabelPrintModal
-          data={{ open: true, shipmentId: data.id, shipmentNumber: data.shipment_number, totalBoxes: data.total_boxes }}
+          shipmentId={data.id}
+          shipmentNumber={data.shipment_number}
+          totalBoxes={data.total_boxes}
           onClose={() => setLabelsOpen(false)}
-          onDownload={(size, autoPrint) => void handleLabels(size, autoPrint)}
-          isLoading={labelsBusy}
         />
       )}
     </div>

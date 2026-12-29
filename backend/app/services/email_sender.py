@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import logging
 import smtplib
+from datetime import datetime, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr, parseaddr
+from html import escape
 from typing import Optional
 
 from app.core.config import get_settings
@@ -16,6 +19,21 @@ from app.core.languages import normalise_language
 from app.services.welcome_email_texts import WELCOME_TEXTS
 
 logger = logging.getLogger(__name__)
+
+SENDER_NAME = "ASN Portal"
+
+
+def branded_sender(configured: Optional[str], fallback: str = "no-reply@asn-platform.local") -> str:
+    """From header: always "ASN Portal" as the name, with the address from the server's settings."""
+    address = parseaddr(configured or "")[1] or fallback
+    return formataddr((SENDER_NAME, address))
+
+
+def support_email() -> str:
+    """Help address shown to suppliers: SUPPORT_EMAIL, else the sending mailbox. Empty if neither is a real one."""
+    settings = get_settings()
+    address = settings.SUPPORT_EMAIL.strip() or parseaddr(settings.SMTP_FROM_EMAIL)[1]
+    return "" if address.endswith(".local") else address
 
 
 def resolve_dispatch_smtp(smtp_config: Optional[dict] = None) -> dict:
@@ -48,9 +66,8 @@ def resolve_dispatch_smtp(smtp_config: Optional[dict] = None) -> dict:
 
     configured_from = (cfg.get("smtp_from_address") or "").strip() or settings.SMTP_FROM_EMAIL
     if smtp_user and (not configured_from or "asnplatform.local" in configured_from or "asn-platform.local" in configured_from):
-        sender = f"ASN Platform <{smtp_user}>"
-    else:
-        sender = configured_from or "ASN Dispatch <no-reply@asn-platform.local>"
+        configured_from = smtp_user
+    sender = branded_sender(configured_from)
 
     return {
         "host": host,
@@ -89,6 +106,11 @@ def render_supplier_welcome_email(
 
     subject = str(tx['subject']).format(code=supplier_code)
     greeting = str(tx['greeting']).format(name=supplier_name)
+    support = support_email()
+    contact = f"{str(tx['text_contact']).format(support=support)}\n\n" if support else ""
+    support_html = (
+        f'<br>\n      {tx["html_support"]} <a href="mailto:{support}" style="color: #2563eb;">{support}</a>' if support else ""
+    )
     uses = "\n".join(f"- {line}" for line in tx['text_uses'])  # type: ignore[union-attr]
 
     # Plain text version
@@ -109,9 +131,7 @@ def render_supplier_welcome_email(
 {tx['text_uses_heading']}
 {uses}
 
-{tx['text_contact']}
-
-{tx['sign_off']}
+{contact}{tx['sign_off']}
 {tx['team']}
 """
 
@@ -144,7 +164,7 @@ def render_supplier_welcome_email(
 <body>
   <div class="container">
     <div class="header">
-      <h1>ASN Management Platform</h1>
+      <h1>ASN Portal</h1>
       <p>{tx['html_subtitle']}</p>
     </div>
     <div class="content">
@@ -177,8 +197,7 @@ def render_supplier_welcome_email(
       </div>
     </div>
     <div class="footer">
-      Sirio, Benji, Omega Line, Alpha Apparels, Vavuniya Apparels<br>
-      {tx['html_support']} <a href="mailto:sirio.asn.dev@gmail.com" style="color: #2563eb;">sirio.asn.dev@gmail.com</a>
+      Sirio, Benji, Omega Line, Alpha Apparels, Vavuniya Apparels{support_html}
     </div>
   </div>
 </body>
@@ -210,7 +229,7 @@ def send_supplier_welcome_email(
         logger.warning("Skipping welcome email: no recipient email provided for supplier %s", supplier_code)
         return False
 
-    sender = settings.SMTP_FROM_EMAIL or "ASN Portal <no-reply@asn-platform.local>"
+    sender = branded_sender(settings.SMTP_FROM_EMAIL)
     subject, text_content, html_content = render_supplier_welcome_email(
         supplier_name=supplier_name,
         supplier_code=supplier_code,
@@ -258,12 +277,12 @@ def send_asn_dispatch_email(
     email_subject: str,
     reply_to_email: Optional[str] = None,
     smtp_config: Optional[dict] = None,
+    po_numbers: Optional[list[str]] = None,
 ) -> bool:
     """
-    Dispatch an ASN SdDataSlice XML email to the configured EDI / IUNGO inbox.
+    Dispatch an ASN SdDataSlice XML email to the configured dispatch inbox.
     Includes the official XML attachment and formatted delivery summary.
     """
-    settings = get_settings()
     recipient = (to_email or "").strip()
     if not recipient:
         logger.warning("Skipping ASN dispatch email: no recipient provided for ASN %s", asn_number)
@@ -275,7 +294,6 @@ def send_asn_dispatch_email(
     sender = smtp["sender"]
 
     from email.mime.application import MIMEApplication
-    from datetime import datetime
 
     msg = MIMEMultipart("mixed")
     msg["Subject"] = email_subject
@@ -284,56 +302,54 @@ def send_asn_dispatch_email(
     if reply_to_email and reply_to_email.strip():
         msg["Reply-To"] = reply_to_email.strip()
 
-    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+    partner_id = str(supplier_code).strip().lstrip("0").zfill(10)
+    rows = [
+        ("Partner ID", partner_id),
+        ("Supplier", supplier_name),
+        ("PO number" if len(po_numbers or []) < 2 else "PO numbers", ", ".join(po_numbers or []) or "-"),
+        ("ASN number", asn_number),
+        ("Shipment number", shipment_number),
+        ("Attachment", xml_filename),
+        ("Sent", datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")),
+    ]
+    text_rows = "\n".join(f"{label + ':':<17} {value}" for label, value in rows)
+    # A table, not flexbox: Gmail and Outlook drop flexbox and run the label into the value.
+    html_rows = "\n".join(
+        f'''          <tr>
+            <td style="padding:10px 16px 10px 0;border-bottom:1px solid #e2e8f0;color:#64748b;white-space:nowrap;vertical-align:top;">{escape(label)}</td>
+            <td style="padding:10px 0;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:600;word-break:break-word;">{escape(str(value))}</td>
+          </tr>'''
+        for label, value in rows
+    )
 
-    text_content = f"""Advance Shipping Notice (ASN) Transmission
-==================================================
-ASN Number:      {asn_number}
-Shipment Number: {shipment_number}
-Supplier:        {supplier_name} (#{supplier_code})
-Dispatched:      {now_str}
-==================================================
+    text_content = f"""Advanced Shipping Note (ASN)
 
-Please find attached the official Calzedonia / Oniverse SdDataSlice EDI XML file.
-Document conforming to: m2Data_Partner.dtd
-Attachment: {xml_filename}
+The ASN XML file for this shipment is attached.
 
-This is an automated transmission dispatched via the ASN Management Platform.
+{text_rows}
+
+This is an automated message from the ASN Portal.
 """
 
     html_content = f"""<!DOCTYPE html>
 <html>
-<head>
-  <meta charset="utf-8">
-  <style>
-    body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }}
-    .card {{ max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; }}
-    .header {{ background: #0f172a; padding: 24px 28px; color: #ffffff; }}
-    .content {{ padding: 28px; }}
-    .badge {{ background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-family: monospace; font-size: 11px; padding: 2px 8px; border-radius: 6px; }}
-    .meta-box {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 20px 0; }}
-    .row {{ display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #f1f5f9; }}
-    .row:last-child {{ border-bottom: none; }}
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="header">
-      <h2 style="margin: 0; font-size: 18px;">Advance Shipping Notice (ASN)</h2>
-      <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">EDI / IUNGO Dispatch Transmission</p>
-    </div>
-    <div class="content">
-      <p style="font-size: 14px; margin-top: 0;">An Advance Shipping Notice has been generated and dispatched with the attached official EDI XML slice.</p>
-      <div class="meta-box">
-        <div class="row"><span style="color:#64748b;">ASN Number:</span><span style="font-weight:700; font-family:monospace;">{asn_number}</span></div>
-        <div class="row"><span style="color:#64748b;">Shipment Number:</span><span style="font-weight:700; font-family:monospace;">{shipment_number}</span></div>
-        <div class="row"><span style="color:#64748b;">Supplier Partner:</span><span>{supplier_name} (#{supplier_code})</span></div>
-        <div class="row"><span style="color:#64748b;">XML Attachment:</span><span class="badge">{xml_filename}</span></div>
-        <div class="row"><span style="color:#64748b;">Dispatched At:</span><span>{now_str}</span></div>
-      </div>
-      <p style="font-size: 12px; color: #64748b;">DOCTYPE: SdDataSlice SYSTEM "m2Data_Partner.dtd"</p>
-    </div>
-  </div>
+<head><meta charset="utf-8"></head>
+<body style="margin:0;padding:24px;background:#f8fafc;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+      <tr><td style="background:#0f172a;padding:22px 28px;color:#ffffff;border-radius:7px 7px 0 0;">
+        <div style="font-size:14px;color:#cbd5e1;">ASN Portal</div>
+        <div style="font-size:20px;font-weight:700;padding-top:4px;">Advanced Shipping Note (ASN)</div>
+      </td></tr>
+      <tr><td style="padding:24px 28px;">
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.5;">The ASN XML file for this shipment is attached.</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-top:1px solid #e2e8f0;">
+{html_rows}
+        </table>
+        <p style="margin:20px 0 0;font-size:12px;color:#64748b;">This is an automated message from the ASN Portal.</p>
+      </td></tr>
+    </table>
+  </td></tr></table>
 </body>
 </html>
 """

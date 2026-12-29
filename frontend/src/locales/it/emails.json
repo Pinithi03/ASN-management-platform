@@ -32,7 +32,6 @@
     "to": "A"
   },
   "inbox": {
-    "autoSync": "Sincronizzazione automatica",
     "clear": "Cancella",
     "empty": "Nessuna email corrisponde ai filtri",
     "loading": "Caricamento coda email...",
@@ -63,9 +62,9 @@
     "deliveryDate": "Data di consegna",
     "destination": "Destinazione",
     "lineItems": "Righe ({{count}})",
-    "openInIungo": "Apri in IUNGO",
+    "openOrder": "Apri ordine",
     "orderDate": "Data ordine",
-    "orderLink": "Link ordine IUNGO",
+    "orderLink": "Link ordine",
     "parsedAt": "Elaborata il {{date}}",
     "payment": "Pagamento",
     "poNumber": "Numero ordine",

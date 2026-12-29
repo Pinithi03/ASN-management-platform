@@ -104,7 +104,9 @@ class Settings(BaseSettings):
     SMTP_USER: str = ""
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
-    SMTP_FROM_EMAIL: str = "ASN Platform <no-reply@asnplatform.local>"
+    SMTP_FROM_EMAIL: str = "ASN Portal <no-reply@asnplatform.local>"
+    # Shown to suppliers as the help contact. Empty = the address in SMTP_FROM_EMAIL.
+    SUPPORT_EMAIL: str = ""
     SMTP_USE_TLS: bool = False
 
     # CORS

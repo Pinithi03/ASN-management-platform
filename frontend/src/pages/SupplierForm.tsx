@@ -147,7 +147,7 @@ export default function SupplierForm() {
   }, [supplier, reset]);
 
   useEffect(() => {
-    document.title = `${isEdit ? "Edit supplier" : "Onboard supplier"} · ANS Portal`;
+    document.title = `${isEdit ? "Edit supplier" : "Onboard supplier"} · ASN Portal`;
   }, [isEdit]);
 
   const picture = watch("profile_picture_url");

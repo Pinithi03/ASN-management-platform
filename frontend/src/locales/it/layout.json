@@ -51,7 +51,6 @@
   "sidebar": {
     "collapse": "Comprimi barra laterale",
     "expand": "Espandi barra laterale",
-    "supplierPortal": "Portale fornitori",
     "toggleMenu": "Mostra/nascondi menu",
     "resize": "Ridimensiona la barra laterale"
   },
@@ -82,7 +81,7 @@
       "desc": "La spedizione {{shipment}} con {{cartons}} colli è stata creata."
     },
     "ASN_DISPATCHED": {
-      "title": "ASN inviato a IUNGO",
+      "title": "ASN inviato",
       "desc": "L'ASN della spedizione {{shipment}} è stato inviato a {{recipient}}."
     },
     "ASN_DISPATCH_FAILED": {
@@ -113,5 +112,8 @@
       "title": "Email da verificare",
       "desc": "Nessun ordine di acquisto letto da \"{{subject}}\"."
     }
+  },
+  "header": {
+    "supplierId": "ID fornitore"
   }
 }

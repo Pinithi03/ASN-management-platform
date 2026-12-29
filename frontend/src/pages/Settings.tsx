@@ -1,7 +1,7 @@
 // ─── Admin Settings ─────────────────────────────────────────────────
 // frontend/src/pages/Settings.tsx
 //
-//  • ASN Dispatch  — the IUNGO / EDI address submitted ASN XML files are emailed to
+//  • ASN Dispatch  — the default address submitted ASN XML files are emailed to
 //  • System Health — live checks of every backing service (every 30 s while the
 //                    tab is open) and of both mailboxes (on open / "Re-check now")
 
@@ -69,8 +69,6 @@ export default function Settings() {
         const email = res?.recipient_email || "";
         setSavedEmail(email);
         setDispatchEmail(email);
-        if (email) localStorage.setItem("asn_iungo_dispatch_recipient", email);
-        else localStorage.removeItem("asn_iungo_dispatch_recipient");
       })
       .catch((e) => setSaveError(getErrorMessage(e, "Could not load the dispatch email.")));
   }, []);
@@ -88,7 +86,6 @@ export default function Settings() {
     setSaveError(null);
     try {
       await shipmentService.updateDispatchSettings({ recipient_email: email });
-      localStorage.setItem("asn_iungo_dispatch_recipient", email);
       setSavedEmail(email);
       setDispatchEmail(email);
       setSaved(true);
@@ -197,15 +194,18 @@ export default function Settings() {
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900">
               <Send className="h-5 w-5 text-brand-600" />
-              IUNGO dispatch email
+              Default ASN email address
             </h2>
             <StatusBadge ok={Boolean(savedEmail)} okLabel="Active" badLabel="Not set" />
           </div>
 
           <div>
-            <label htmlFor="dispatch-email" className="mb-1 block text-xs font-semibold text-gray-700">
+            <label htmlFor="dispatch-email" className="mb-1 block text-sm font-semibold text-gray-700">
               Recipient email
             </label>
+            <p className="mb-2 text-sm text-gray-500">
+              Every ASN is emailed here unless an admin changes the address when sending. Use a shared company mailbox, not a personal one.
+            </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <input
                 id="dispatch-email"
@@ -216,7 +216,7 @@ export default function Settings() {
                   setDispatchEmail(e.target.value);
                   setSaveError(null);
                 }}
-                placeholder="iungo@example.com"
+                placeholder="asn@company.com"
                 maxLength={254}
                 aria-invalid={Boolean(saveError)}
                 className={cn(

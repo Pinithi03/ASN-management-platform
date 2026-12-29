@@ -32,7 +32,6 @@
     "to": "To"
   },
   "inbox": {
-    "autoSync": "Auto-Sync",
     "clear": "Clear",
     "empty": "No emails matching filters",
     "loading": "Loading email queue...",
@@ -62,9 +61,9 @@
     "deliveryDate": "Delivery Date",
     "destination": "Destination",
     "lineItems": "Line Items ({{count}})",
-    "openInIungo": "Open in IUNGO",
+    "openOrder": "Open order",
     "orderDate": "Order Date",
-    "orderLink": "IUNGO Order Link",
+    "orderLink": "Order link",
     "parsedAt": "Parsed {{date}}",
     "payment": "Payment",
     "poNumber": "PO Number",

@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Download, FileCode, Mail, Send } from "lucide-react";
+import { Check, Download, FileCode, Send } from "lucide-react";
 import { shipmentService } from "@/services/shipmentService";
 import { getErrorMessage } from "@/services/apiError";
-import { useAuthStore } from "@/store/authStore";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { DispatchRecipientField, useDispatchRecipient } from "./DispatchRecipient";
 import { formatOfficialXmlFilename } from "./shared";
 import { broadcastInvalidate } from "@/lib/crossTab";
 
@@ -15,43 +15,18 @@ interface XmlPanelProps {
 }
 
 /**
- * ASN XML preview with copy / download / send to IUNGO.
+ * ASN XML preview with copy / download / send.
  * Shown inline on the shipment detail page (previously a modal).
  * Sending is irreversible, so it keeps a small confirmation dialog.
  */
 export default function XmlPanel({ title, xmlContent, asnId }: XmlPanelProps) {
   const { t } = useTranslation(["shipments", "common"]);
-  const user = useAuthStore((s) => s.user);
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [recipient, setRecipient] = useState<string>(() => {
-    try {
-      return localStorage.getItem("asn_iungo_dispatch_recipient") || "";
-    } catch {
-      return "";
-    }
-  });
-
-  useEffect(() => {
-    shipmentService
-      .getDispatchSettings()
-      .then((s) => {
-        if (s?.recipient_email) {
-          setRecipient(s.recipient_email);
-          try {
-            localStorage.setItem("asn_iungo_dispatch_recipient", s.recipient_email);
-          } catch {
-            /* storage unavailable */
-          }
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const recipientValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient.trim());
+  const { recipient, setRecipient, recipientValid } = useDispatchRecipient();
 
   const handleCopy = () => {
     navigator.clipboard.writeText(xmlContent);
@@ -144,26 +119,7 @@ export default function XmlPanel({ title, xmlContent, asnId }: XmlPanelProps) {
         busy={sending}
       >
         <p>{t("shipments:xml.confirm.message")}</p>
-        <label htmlFor="xml-recipient" className="mt-3 block text-sm font-medium text-slate-700">
-          {t("shipments:xml.confirm.recipient")}
-        </label>
-        <div className="mt-1 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
-          <Mail className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-          <input
-            id="xml-recipient"
-            type="email"
-            required
-            maxLength={254}
-            value={recipient}
-            readOnly={user?.role === "SUPPLIER"}
-            onChange={(e) => setRecipient(e.target.value)}
-            aria-invalid={!recipientValid}
-            className="w-full bg-transparent font-mono text-sm text-slate-800 focus:outline-none"
-          />
-        </div>
-        {!recipientValid && (
-          <p className="mt-1 text-sm text-red-600">{t("common:validation.email")}</p>
-        )}
+        <DispatchRecipientField value={recipient} onChange={setRecipient} />
       </ConfirmDialog>
     </section>
   );

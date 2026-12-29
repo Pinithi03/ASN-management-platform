@@ -27,5 +27,6 @@
   "SUPPLIER_NOT_LINKED": "您的账户未关联到供应商，请联系管理员。",
   "generic": "出现错误，请重试。",
   "DELIVERY_DATE_PAST": "交货日期 {{date}} 已过。请选择今天或之后的日期。",
-  "DELIVERY_DATE_INVALID": "交货日期“{{value}}”不是有效日期。"
+  "DELIVERY_DATE_INVALID": "交货日期“{{value}}”不是有效日期。",
+  "LABEL_SIZE_INVALID": "请选择 1 × 2 至 12 × 12 英寸之间的标签尺寸。"
 }

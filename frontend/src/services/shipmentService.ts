@@ -3,6 +3,7 @@
  * Communicates with backend /api/v1/shipments and /api/v1/asn endpoints.
  */
 
+import type { LabelSize } from "@/components/shipments/labelSizes";
 import { api } from "./api";
 
 export interface LineItemSummary {
@@ -238,13 +239,19 @@ export const shipmentService = {
   /**
    * List shipments.
    */
-  async getShipments(status?: string, search?: string, supplierId?: string) {
-    const params = new URLSearchParams();
-    if (status && status !== "ALL") params.append("status", status);
-    if (search) params.append("search", search);
-    if (supplierId) params.append("supplier_id", supplierId);
-    const res = await api.get(`/shipments?${params.toString()}`);
-    return res.data;
+  async getShipments(params: { status?: string; search?: string; supplier_id?: string; page?: number; limit?: number } = {}) {
+    const { status, search, supplier_id, page = 1, limit = 50 } = params;
+    const res = await api.get("/shipments", {
+      params: {
+        status: status && status !== "ALL" ? status : undefined,
+        search: search?.trim() || undefined,
+        supplier_id,
+        limit,
+        offset: (page - 1) * limit,
+      },
+    });
+    const items = Array.isArray(res.data) ? res.data : [];
+    return { items, total: Number(res.headers["x-total-count"] ?? items.length) };
   },
 
   /**
@@ -258,9 +265,9 @@ export const shipmentService = {
   /**
    * Download barcode label PDF with customizable size ('6x4', '4x6', '4x3', 'a4').
    */
-  async downloadLabelsPdf(shipmentId: string, size: string = "6x4"): Promise<Blob> {
+  async downloadLabelsPdf(shipmentId: string, size: LabelSize = "6x4"): Promise<Blob> {
     const res = await api.get(`/shipments/${shipmentId}/labels`, {
-      params: { size },
+      params: typeof size === "string" ? { size } : { size: "custom", ...size },
       responseType: "blob",
     });
     return res.data;
@@ -302,18 +309,20 @@ export const shipmentService = {
   },
 
   /**
-   * Get configured IUNGO / EDI dispatch recipient email and outbound SMTP settings.
+   * Get configured ASN dispatch recipient email and outbound SMTP settings.
    */
   async getDispatchSettings(): Promise<{
     recipient_email: string;
     default_email: string;
+    /** Help contact shown to suppliers; empty when none is configured. */
+    support_email: string;
   }> {
     const res = await api.get("/asn/dispatch-settings");
     return res.data;
   },
 
   /**
-   * Set the IUNGO / EDI address ASN XML emails are sent to (admin only).
+   * Set the address ASN XML emails are sent to (admin only).
    */
   async updateDispatchSettings(
     payload: string | { recipient_email: string }

@@ -27,5 +27,6 @@
   "SUPPLIER_NOT_LINKED": "Your account is not linked to a supplier. Please contact the administrator.",
   "generic": "Something went wrong. Please try again.",
   "DELIVERY_DATE_PAST": "The delivery date {{date}} is in the past. Choose today or a later date.",
-  "DELIVERY_DATE_INVALID": "The delivery date \"{{value}}\" is not a valid date."
+  "DELIVERY_DATE_INVALID": "The delivery date \"{{value}}\" is not a valid date.",
+  "LABEL_SIZE_INVALID": "Choose a label size between 1 × 2 and 12 × 12 inches."
 }

@@ -64,7 +64,7 @@ export function loginEmailText(login: IssuedLogin): string {
   return [
     `Dear ${login.name},`,
     "",
-    "Your ANS Portal account is ready.",
+    "Your ASN Portal account is ready.",
     "",
     `Portal: ${portalUrl(login)}`,
     `Username: ${login.username || login.supplier_code.toLowerCase()}`,

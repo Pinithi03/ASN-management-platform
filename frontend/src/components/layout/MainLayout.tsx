@@ -10,6 +10,7 @@ import Sidebar from "./Sidebar";
 import SidebarResizeHandle, { SIDEBAR_DEFAULT, clampSidebarWidth } from "./SidebarResizeHandle";
 import { useAuthStore } from "@/store/authStore";
 import { useQuery } from "@tanstack/react-query";
+import { shipmentService } from "@/services/shipmentService";
 import { supplierApi } from "@/services/supplierApi";
 import { ShieldAlert, Lock, Building2, Menu } from "lucide-react";
 
@@ -124,7 +125,15 @@ export default function MainLayout() {
     }
   }
 
+  const supplierName = supplierProfile?.name || user?.supplier_name || user?.name || "";
   const isLockoutActive = isSupplier && supplierAccountState !== "ACTIVE";
+
+  const { data: dispatchSettings } = useQuery({
+    queryKey: ["supportEmail"],
+    queryFn: () => shipmentService.getDispatchSettings(),
+    enabled: isLockoutActive,
+  });
+  const supportEmail = dispatchSettings?.support_email;
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 text-slate-900 font-sans">
@@ -171,9 +180,24 @@ export default function MainLayout() {
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
-            <span className="text-sm font-semibold text-slate-900">ANS Portal</span>
+            <span className="min-w-0 truncate px-2 text-base font-bold text-slate-900">ASN Portal</span>
             <div className="w-8" />
           </div>
+        )}
+        {/* Who is signed in: the supplier's company and ID, on every page */}
+        {isSupplier && (
+          <header className="flex h-16 shrink-0 items-center justify-end gap-4 border-b border-slate-200 bg-white px-4 sm:h-20 sm:px-6">
+            <p
+              className="min-w-0 truncate font-heading text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl"
+              title={supplierName}
+            >
+              {supplierName}
+            </p>
+            <p className="shrink-0 rounded-lg bg-brand-600 px-3 py-1 text-right leading-tight text-white">
+              <span className="block text-xs font-medium text-white/90">{t("layout:header.supplierId")}</span>
+              <span className="block text-base font-bold tabular-nums sm:text-lg">{user?.supplier_code}</span>
+            </p>
+          </header>
         )}
         {/* key on the route → quick (150 ms) fade-in of the main content on navigation */}
         <main key={location.pathname} className="flex-1 min-h-0 overflow-y-auto flex flex-col animate-page-fade">
@@ -214,18 +238,20 @@ export default function MainLayout() {
                   </p>
                 </div>
 
+                {supportEmail && (
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600">
                   <p>
                     <Trans
                       t={t}
                       i18nKey="layout:lockout.contact"
-                      values={{ email: "sirio.asn.dev@gmail.com" }}
+                      values={{ email: supportEmail }}
                       components={{
-                        link: <a href="mailto:sirio.asn.dev@gmail.com" className="text-brand-600 font-medium hover:underline" />,
+                        link: <a href={`mailto:${supportEmail}`} className="text-brand-600 font-medium hover:underline" />,
                       }}
                     />
                   </p>
                 </div>
+                )}
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-center">
                   <button

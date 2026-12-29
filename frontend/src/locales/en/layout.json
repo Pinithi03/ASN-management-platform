@@ -51,7 +51,6 @@
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "supplierPortal": "Supplier Portal",
     "toggleMenu": "Toggle Menu",
     "resize": "Resize sidebar"
   },
@@ -82,7 +81,7 @@
       "desc": "Shipment {{shipment}} with {{cartons}} cartons was created."
     },
     "ASN_DISPATCHED": {
-      "title": "ASN sent to IUNGO",
+      "title": "ASN sent",
       "desc": "The ASN for shipment {{shipment}} was sent to {{recipient}}."
     },
     "ASN_DISPATCH_FAILED": {
@@ -113,5 +112,8 @@
       "title": "Email needs review",
       "desc": "No purchase order could be read from \"{{subject}}\"."
     }
+  },
+  "header": {
+    "supplierId": "Supplier ID"
   }
 }

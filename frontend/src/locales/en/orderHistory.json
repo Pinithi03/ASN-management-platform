@@ -30,7 +30,9 @@
   "header": {
     "archive": "Completed Archive ({{total}})",
     "subtitle": "Fully shipped and completed Purchase Orders separated from active dispatch workspaces",
-    "title": "Order History"
+    "title": "Order History",
+    "total_one": "{{count}} completed order",
+    "total_other": "{{count}} completed orders"
   },
   "loading": "Loading completed order history...",
   "search": {

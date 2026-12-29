@@ -32,7 +32,6 @@
     "to": "收件人"
   },
   "inbox": {
-    "autoSync": "自动同步",
     "clear": "清除",
     "empty": "没有符合筛选条件的邮件",
     "loading": "正在加载邮件队列...",
@@ -61,9 +60,9 @@
     "deliveryDate": "交货日期",
     "destination": "目的地",
     "lineItems": "行项目（{{count}}）",
-    "openInIungo": "在 IUNGO 中打开",
+    "openOrder": "打开订单",
     "orderDate": "订单日期",
-    "orderLink": "IUNGO 订单链接",
+    "orderLink": "订单链接",
     "parsedAt": "解析于 {{date}}",
     "payment": "付款方式",
     "poNumber": "采购订单号",

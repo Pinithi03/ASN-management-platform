@@ -38,14 +38,13 @@ export default function ASNManagement(){
   const [showConfirmSend, setShowConfirmSend] = useState(false);
   const [sendingAsn, setSendingAsn] = useState(false);
   const [dispatchEmail, setDispatchEmail] = useState<string>(
-    () => localStorage.getItem("asn_iungo_dispatch_recipient") || ""
+    () => ""
   );
 
   useEffect(() => {
     shipmentService.getDispatchSettings().then((s) => {
       if (s?.recipient_email) {
         setDispatchEmail(s.recipient_email);
-        localStorage.setItem("asn_iungo_dispatch_recipient", s.recipient_email);
       }
     }).catch(() => {});
   }, []);
@@ -238,7 +237,7 @@ export default function ASNManagement(){
                     className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-brand-600 py-2 text-xs font-semibold text-white hover:bg-brand-700 shadow-sm cursor-pointer transition-colors"
                   >
                     <Send className="h-4 w-4" />
-                    Send to IUNGO
+                    Send ASN
                   </button>
                 )}
               </div>
@@ -246,7 +245,7 @@ export default function ASNManagement(){
           </div>
         )}
 
-      {/* Send to IUNGO Confirmation Modal (Sign-out style popup) */}
+      {/* Send ASN Confirmation Modal (Sign-out style popup) */}
       {showConfirmSend && sel && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-gray-100">
@@ -263,10 +262,10 @@ export default function ASNManagement(){
                 <Send className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-gray-900">
-                Send ASN to IUNGO?
+                Send ASN?
               </h3>
               <p className="mt-2 text-sm text-gray-500 leading-relaxed">
-                Are you sure you want to dispatch ASN <strong className="font-mono text-gray-800">{sel.asn_number}</strong> to IUNGO? Once sent, this transmission cannot be undone.
+                Are you sure you want to dispatch ASN <strong className="font-mono text-gray-800">{sel.asn_number}</strong>? Once sent, this transmission cannot be undone.
               </p>
 
               <div className="mt-3">
@@ -280,7 +279,7 @@ export default function ASNManagement(){
                     value={dispatchEmail}
                     readOnly={!isAdmin}
                     onChange={(e) => setDispatchEmail(e.target.value)}
-                    placeholder="IUNGO dispatch email"
+                    placeholder="asn@company.com"
                     className="w-full bg-transparent text-slate-800 font-mono font-semibold text-xs focus:outline-none read-only:cursor-default"
                   />
                 </div>
@@ -304,9 +303,9 @@ export default function ASNManagement(){
                       await shipmentService.sendASN(sel.id, dispatchEmail.trim() || undefined);
                       await qc.invalidateQueries({ queryKey: ["asns"] });
                       setShowConfirmSend(false);
-                      alert(`ASN ${sel.asn_number} sent successfully to IUNGO!`);
+                      alert(`ASN ${sel.asn_number} sent successfully!`);
                     } catch (err: any) {
-                      alert(err?.response?.data?.detail || "Failed to send ASN to IUNGO.");
+                      alert(err?.response?.data?.detail || "Failed to send the ASN.");
                     } finally {
                       setSendingAsn(false);
                     }
