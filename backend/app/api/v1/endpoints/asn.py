@@ -7,7 +7,7 @@ Handles:
 - GET  /{id}/preview-xml    — Preview raw Calzedonia SdDataSlice XML
 - GET  /{id}/download-xml   — Download XML file (PL_XXXXXXXX_YYYYYYYYYY.xml)
 - POST /{id}/validate       — Execute two-phase validation (DTD + business rules)
-- POST /{id}/send           — Dispatch ASN XML via email to Calzedonia EDI / iungo
+- POST /{id}/send           — Dispatch ASN XML by email to the configured dispatch address
 """
 
 from __future__ import annotations
@@ -33,13 +33,14 @@ from app.models.enums import ASNStatus, ShipmentStatus
 from app.models.shipment import Shipment
 from app.models.supplier import Supplier
 from app.services.asn_xml_generator_service import (
+    extract_asn_po_numbers,
     extract_asn_xml_metadata,
     get_asn_email_subject,
     get_asn_xml_filename,
     validate_asn_xml,
 )
 from app.services.dispatch_settings import dispatch_recipient, first_company
-from app.services.email_sender import send_asn_dispatch_email
+from app.services.email_sender import send_asn_dispatch_email, support_email
 from app.services import notification_service
 
 logger = logging.getLogger(__name__)
@@ -98,9 +99,9 @@ async def get_dispatch_settings(
     db: AsyncSession = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """The configured IUNGO / EDI dispatch recipient, or an empty string if no admin has set one."""
+    """The configured ASN dispatch recipient, or an empty string if no admin has set one."""
     recipient = dispatch_recipient(await first_company(db)) or ""
-    return {"recipient_email": recipient, "default_email": ""}
+    return {"recipient_email": recipient, "default_email": "", "support_email": support_email()}
 
 
 @router.post("/dispatch-settings", dependencies=[Depends(require_admin)])
@@ -109,7 +110,7 @@ async def update_dispatch_settings(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """
-    Set the IUNGO / EDI address ASN XML emails are sent to (admin only).
+    Set the address ASN XML emails are sent to (admin only).
     Platform-wide: written to every company row. ASNs are always sent from the
     server's own mailbox (SMTP_* in .env).
     """
@@ -126,10 +127,10 @@ async def update_dispatch_settings(
         comp.settings = current_settings
 
     await db.commit()
-    logger.info("Updated IUNGO EDI dispatch email to: %s", recipient)
+    logger.info("Updated ASN dispatch email to: %s", recipient)
     return {
         "success": True,
-        "message": f"IUNGO dispatch email configured to {recipient}",
+        "message": f"ASN dispatch email configured to {recipient}",
         "recipient_email": recipient,
     }
 
@@ -176,14 +177,6 @@ async def get_asn_detail(
         xml_meta = extract_asn_xml_metadata(r.xml_content or "")
         effective_ps_num = xml_meta.get("packing_slip_number") or shipment_num or "01000000"
         effective_supp_code = xml_meta.get("partner_id") or supp_code
-        effective_deliv_date = (
-            xml_meta.get("delivery_date")
-            or (shp.estimated_arrival if shp and shp.estimated_arrival else None)
-            or xml_meta.get("packing_slip_date")
-            or (shp.ship_date if shp and shp.ship_date else None)
-            or r.created_at
-            or datetime.now()
-        )
 
         return {
             "id": str(r.id),
@@ -198,11 +191,7 @@ async def get_asn_detail(
             "status": r.status,
             "xml_validated": r.xml_validated,
             "xml_filename": get_asn_xml_filename(effective_ps_num, effective_supp_code),
-            "email_subject": get_asn_email_subject(
-                effective_ps_num,
-                effective_deliv_date,
-                effective_supp_code,
-            ),
+            "email_subject": get_asn_email_subject(effective_supp_code, extract_asn_po_numbers(r.xml_content)),
             "sent_at": r.sent_at.isoformat() if r.sent_at else None,
             "accepted_at": r.accepted_at.isoformat() if r.accepted_at else None,
             "rejection_reason": r.rejection_reason,
@@ -346,7 +335,7 @@ async def send_asn_xml(
     current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """
-    Dispatch ASN XML to Calzedonia EDI / IUNGO.
+    Dispatch ASN XML by email.
     Updates ASN status to XML_SENT and marks shipment as XML_SENT.
     Sends real outbound email via SMTP with XML attachment (without writing to Email Inbox).
     """
@@ -380,7 +369,7 @@ async def send_asn_xml(
 
     # Look up configured recipient email and optional SMTP config from Company settings.
     # Only an admin may send to a different address; a supplier's ASN always goes to the
-    # configured IUNGO mailbox, whatever the browser sends.
+    # configured dispatch mailbox, whatever the browser sends.
     to_email = ((recipient_email or "").strip() or None) if is_admin(current_user) else None
     comp_stmt = select(Company).where(Company.id == r.company_id)
     comp_res = await db.execute(comp_stmt)
@@ -395,24 +384,17 @@ async def send_asn_xml(
         raise CodedHTTPException(
             code="DISPATCH_EMAIL_NOT_CONFIGURED",
             status_code=400,
-            detail="No IUNGO dispatch email is configured. An admin must set it on the Settings page.",
+            detail="No ASN dispatch email is configured. An admin must set it on the Settings page.",
         )
 
     # Extract PackingSlipNumber, DeliveryDate, and PartnerId directly from the XML being dispatched
     xml_meta = extract_asn_xml_metadata(r.xml_content or "")
     effective_ps_num = xml_meta.get("packing_slip_number") or shipment_num
     effective_supp_code = xml_meta.get("partner_id") or supp_code
-    effective_deliv_date = (
-        xml_meta.get("delivery_date")
-        or (shp.estimated_arrival if shp and shp.estimated_arrival else None)
-        or xml_meta.get("packing_slip_date")
-        or (shp.ship_date if shp and shp.ship_date else None)
-        or r.created_at
-        or datetime.now()
-    )
 
     filename = get_asn_xml_filename(effective_ps_num, effective_supp_code)
-    email_subject = get_asn_email_subject(effective_ps_num, effective_deliv_date, effective_supp_code)
+    po_numbers = extract_asn_po_numbers(r.xml_content)
+    email_subject = get_asn_email_subject(effective_supp_code, po_numbers)
 
     now_utc = datetime.utcnow()
     r.status = ASNStatus.XML_SENT.value
@@ -428,6 +410,7 @@ async def send_asn_xml(
             shipment_number=effective_ps_num,
             supplier_code=effective_supp_code,
             supplier_name=supp_name,
+            po_numbers=po_numbers,
             xml_content=r.xml_content or "",
             xml_filename=filename,
             email_subject=email_subject,

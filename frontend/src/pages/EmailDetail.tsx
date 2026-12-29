@@ -50,7 +50,7 @@ const PO_FIELDS: { key: string; label: string; labelKey?: ParsedLabelKey; fallba
   { key: "total_quantity", label: "Total Qty", labelKey: "totalQty" },
   { key: "total_value", label: "Total Value", labelKey: "totalValue" },
   { key: "source_filename", label: "Source File", labelKey: "sourceFile" },
-  { key: "order_url", label: "IUNGO Order Link", labelKey: "orderLink" },
+  { key: "order_url", label: "Order link", labelKey: "orderLink" },
 ];
 
 const LINE_ITEM_COLUMNS: {
@@ -409,7 +409,7 @@ function ParsedDataSection({ data }: { data: ParsedData }) {
                       rel="noopener noreferrer"
                       className="text-brand-600 hover:text-brand-800 hover:underline font-medium inline-flex items-center gap-1 text-xs"
                     >
-                      <span>{t("parsed.openInIungo")}</span>
+                      <span>{t("parsed.openOrder")}</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   ) : (

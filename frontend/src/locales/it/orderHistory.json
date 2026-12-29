@@ -30,7 +30,10 @@
   "header": {
     "archive": "Archivio completati ({{total}})",
     "subtitle": "Ordini d'acquisto completamente spediti e completati, separati dalle aree di spedizione attive",
-    "title": "Storico ordini"
+    "title": "Storico ordini",
+    "total_one": "{{count}} ordine completato",
+    "total_many": "{{count}} ordini completati",
+    "total_other": "{{count}} ordini completati"
   },
   "loading": "Caricamento storico ordini completati...",
   "search": {

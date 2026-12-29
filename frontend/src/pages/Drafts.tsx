@@ -27,6 +27,7 @@ import {
   ExcelPackingDraft,
 } from "@/utils/draftStorage";
 import { formatDraftAge, formatNumber } from "@/i18n/format";
+import ListPagination, { LIST_PAGE_SIZE, clampPage } from "@/components/ui/ListPagination";
 import PageHeader from "@/components/ui/PageHeader";
 
 export default function Drafts() {
@@ -37,6 +38,7 @@ export default function Drafts() {
   const supplierCode = isSupplier ? (user.supplier_code || undefined) : undefined;
 
   const [filterTab, setFilterTab] = useState<"manual" | "excel">("manual");
+  const [page, setPage] = useState(1);
   const [manualDrafts, setManualDrafts] = useState<ManualPackingDraft[]>([]);
   const [excelDrafts, setExcelDrafts] = useState<ExcelPackingDraft[]>([]);
 
@@ -59,6 +61,8 @@ export default function Drafts() {
 
   const totalCount = manualDrafts.length + excelDrafts.length;
   const currentCount = filterTab === "manual" ? manualDrafts.length : excelDrafts.length;
+  const currentPage = clampPage(page, currentCount);
+  const onPage = <T,>(rows: T[]) => rows.slice((currentPage - 1) * LIST_PAGE_SIZE, currentPage * LIST_PAGE_SIZE);
 
   const handleResumeManual = (draft: ManualPackingDraft) => {
     const poStr = draft.poNumbers.join(",");
@@ -115,7 +119,10 @@ export default function Drafts() {
       <div className="flex items-center gap-1 border-b border-slate-200">
         <button
           type="button"
-          onClick={() => setFilterTab("manual")}
+          onClick={() => {
+            setFilterTab("manual");
+            setPage(1);
+          }}
           className={cn(
             "flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer -mb-px",
             filterTab === "manual"
@@ -142,7 +149,10 @@ export default function Drafts() {
         </button>
         <button
           type="button"
-          onClick={() => setFilterTab("excel")}
+          onClick={() => {
+            setFilterTab("excel");
+            setPage(1);
+          }}
           className={cn(
             "flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer -mb-px",
             filterTab === "excel"
@@ -199,7 +209,7 @@ export default function Drafts() {
               <tbody>
                 {/* MANUAL PACKING DRAFTS */}
                 {filterTab === "manual" &&
-                  manualDrafts.map((draft, idx) => {
+                  onPage(manualDrafts).map((draft, idx) => {
                     const totalCartons =
                       draft.packedItems?.reduce((acc, curr) => acc + (curr.boxes?.length || 0), 0) || 0;
                     const totalQty =
@@ -285,7 +295,7 @@ export default function Drafts() {
 
                 {/* EXCEL DROP DRAFTS */}
                 {filterTab === "excel" &&
-                  excelDrafts.map((draft, idx) => {
+                  onPage(excelDrafts).map((draft, idx) => {
                     const res = draft.validationResult;
                     const isValid = Boolean(res?.is_valid);
                     const totalCartons = res?.total_cartons || 0;
@@ -373,6 +383,12 @@ export default function Drafts() {
               </tbody>
             </table>
           </div>
+          <ListPagination
+            page={currentPage}
+            total={currentCount}
+            totalLabel={t("header.active", { count: currentCount })}
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

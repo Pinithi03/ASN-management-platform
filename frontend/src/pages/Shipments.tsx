@@ -21,7 +21,6 @@ import {
   Printer,
   FileCode,
   Send,
-  Mail,
   X,
   Loader2,
   Check,
@@ -58,14 +57,16 @@ import {
   getExcelFileBlob,
 } from "@/utils/draftStorage";
 import {
-  LabelPrintModal,
-  downloadShipmentLabels,
   formatOfficialXmlFilename,
   formatPlantName,
   matchPlant,
   shipmentDetailPath,
   shipmentStatusLabel,
 } from "@/components/shipments/shared";
+import LabelPrintModal from "@/components/shipments/LabelPrintModal";
+import { DispatchRecipientField, useDispatchRecipient } from "@/components/shipments/DispatchRecipient";
+import ListPagination, { LIST_PAGE_SIZE, clampPage } from "@/components/ui/ListPagination";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import StatusBadge from "@/components/ui/StatusBadge";
 import PastDateAlert, { DATE_ERROR_TEXT_CLASSES, DATE_INPUT_ERROR_CLASSES } from "@/components/ui/PastDateAlert";
 import { statusBorderClass } from "@/utils/statusStyles";
@@ -158,17 +159,21 @@ export default function Shipments() {
   }, [poQuery, searchParams]);
 
   // Dashboard state
-  const PAGE_SIZE = 500;
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const listSupplierId = user?.role === "SUPPLIER" ? (user.supplier_id || undefined) : undefined;
   const { data: shipmentsData, isLoading: loadingShipments, refetch: refetchShipments } = useQuery({
-    queryKey: ["shipments", listSupplierId],
-    queryFn: async (): Promise<ShipmentDisplayItem[]> => {
-      const data = await shipmentService.getShipments(undefined, undefined, listSupplierId);
-      if (!Array.isArray(data)) return [];
-      return data.map((d: any) => ({
+    queryKey: ["shipments", listSupplierId, search, statusFilter, page],
+    queryFn: async (): Promise<{ items: ShipmentDisplayItem[]; total: number }> => {
+      const { items, total } = await shipmentService.getShipments({
+        supplier_id: listSupplierId,
+        search,
+        status: statusFilter,
+        page,
+        limit: LIST_PAGE_SIZE,
+      });
+      return { total, items: items.map((d: any) => ({
         id: d.id,
         shipment_number: d.shipment_number,
         plant_code: d.plant_code,
@@ -184,13 +189,19 @@ export default function Shipments() {
         ship_date: d.ship_date,
         created_at: d.created_at,
         asn_id: d.asn_id,
-      }));
+      })) };
     },
+    placeholderData: (prev) => prev,
     enabled: Boolean(user),
     refetchInterval: 30_000,
   });
-  const shipments: ShipmentDisplayItem[] = shipmentsData ?? [];
-  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const shipments: ShipmentDisplayItem[] = shipmentsData?.items ?? [];
+  const totalShipments = shipmentsData?.total ?? 0;
+
+  // Shipments can be deleted while the list is open; don't stay on a page that no longer exists.
+  useEffect(() => {
+    if (shipmentsData) setPage((p) => clampPage(p, shipmentsData.total));
+  }, [shipmentsData]);
 
   // Reset page when search or status filter changes
   useEffect(() => {
@@ -209,41 +220,6 @@ export default function Shipments() {
     shipmentNumber: string;
     totalBoxes?: number;
   } | null>(null);
-
-  // Download / Print Labels PDF with customizable size
-  const handleDownloadLabels = async (
-    shipmentId: string,
-    shipmentNumber: string,
-    size: string = "6x4",
-    autoPrint = false
-  ) => {
-    setActionLoadingId(`labels-${shipmentId}`);
-    try {
-      await downloadShipmentLabels(shipmentId, shipmentNumber, size, autoPrint);
-    } catch (e: any) {
-      alert(t("labels.downloadFailed", { error: getErrorMessage(e, String(e)) }));
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-
-
-
-  const filteredShipments = shipments.filter((s) => {
-    const q = search.toLowerCase();
-    const plantName = (s.plant_code ? formatPlantName(s.plant_code) : "").toLowerCase();
-    const matchesSearch = !search || (
-      s.shipment_number.toLowerCase().includes(q) ||
-      plantName.includes(q) ||
-      (s.po_numbers && s.po_numbers.some((p) => p.toLowerCase().includes(q))) ||
-      (s.carrier && s.carrier.toLowerCase().includes(q))
-    );
-    const matchesStatus = statusFilter === "ALL" || s.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const paginatedShipments = filteredShipments.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div className={cn(!isCreating ? "h-full flex flex-col overflow-hidden px-4 pt-4 pb-0 sm:px-6 sm:pt-6 sm:pb-0 gap-3" : "p-4 sm:p-6 space-y-5")}>
@@ -350,7 +326,7 @@ export default function Shipments() {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedShipments.map((s) => {
+                  {shipments.map((s) => {
                     const plantLabel = s.destination_plant || (s.plant_code ? formatPlantName(s.plant_code) : " ");
                     const uomLabel = s.uom || "M";
                     return (
@@ -434,15 +410,10 @@ export default function Shipments() {
                                   totalBoxes: s.total_boxes,
                                 })
                               }
-                              disabled={actionLoadingId === `labels-${s.id}`}
                               title={t("list.labelsTitle")}
                               className="btn btn-secondary btn-sm"
                             >
-                              {actionLoadingId === `labels-${s.id}` ? (
-                                <Loader2 className="h-4 w-4 animate-spin text-slate-500 motion-reduce:animate-none" aria-hidden="true" />
-                              ) : (
-                                <Printer className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                              )}
+                              <Printer className="h-4 w-4 text-slate-500" aria-hidden="true" />
                               {t("list.actionsLabels")}
                             </button>
 
@@ -468,7 +439,7 @@ export default function Shipments() {
                         <p className="font-medium text-gray-600">{t("list.loading")}</p>
                       </td>
                     </tr>
-                  ) : filteredShipments.length === 0 ? (
+                  ) : shipments.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-5 py-16 text-center text-gray-400">
                         <Box className="w-12 h-12 mx-auto text-gray-200 mb-3" />
@@ -482,6 +453,12 @@ export default function Shipments() {
                 </tbody>
               </table>
             </div>
+            <ListPagination
+              page={page}
+              total={totalShipments}
+              totalLabel={t("list.total", { count: totalShipments })}
+              onPageChange={setPage}
+            />
           </div>
         </div>
       ) : creationMethod === "web" ? (
@@ -516,12 +493,10 @@ export default function Shipments() {
       {/* LABEL PRINT & SIZE SELECTION MODAL */}
       {labelModalData?.open && (
         <LabelPrintModal
-          data={labelModalData}
+          shipmentId={labelModalData.shipmentId}
+          shipmentNumber={labelModalData.shipmentNumber}
+          totalBoxes={labelModalData.totalBoxes}
           onClose={() => setLabelModalData(null)}
-          onDownload={(size, autoPrint) => {
-            handleDownloadLabels(labelModalData.shipmentId, labelModalData.shipmentNumber, size, autoPrint);
-          }}
-          isLoading={actionLoadingId === `labels-${labelModalData.shipmentId}`}
         />
       )}
     </div>
@@ -572,19 +547,7 @@ function WebPackingWizard({
   const isOnline = useNetworkStatus();
 
   const [showConfirmDispatch, setShowConfirmDispatch] = useState(false);
-  const [dispatchEmail, setDispatchEmail] = useState(() => localStorage.getItem("asn_iungo_dispatch_recipient") || "");
-
-  useEffect(() => {
-    shipmentService
-      .getDispatchSettings()
-      .then((res) => {
-        if (res?.recipient_email) {
-          setDispatchEmail(res.recipient_email);
-          localStorage.setItem("asn_iungo_dispatch_recipient", res.recipient_email);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const { recipient: dispatchEmail, setRecipient: setDispatchEmail, recipientValid } = useDispatchRecipient();
 
   // Fetch open PO lines from live PostgreSQL database
   const { data: openLinesData, isLoading } = useQuery({
@@ -787,6 +750,8 @@ function WebPackingWizard({
     pack_no: false,
   });
   const [showColumnMenu, setShowColumnMenu] = useState(false);
+  const columnMenuRef = useRef<HTMLDivElement>(null);
+  useClickOutside(columnMenuRef, showColumnMenu, () => setShowColumnMenu(false));
 
   const getHuPrefix = () => {
     const suppCodeClean = (user?.supplier_code || "0000018194").replace(/^0+/, "");
@@ -1923,7 +1888,7 @@ function WebPackingWizard({
               </h2>
 
               {/* Optional Columns Dropdown */}
-              <div className="relative inline-block text-left">
+              <div ref={columnMenuRef} className="relative inline-block text-left">
                 <button
                   type="button"
                   onClick={() => setShowColumnMenu((v) => !v)}
@@ -2414,7 +2379,7 @@ function WebPackingWizard({
       {/* ─── STEP 3: REVIEW & EXPORT ────────────────────────────────────── */}
       {step === 3 && (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-3 space-y-2.5">
-          {/* A. Inline Confirmation Banner (Shown when ASN is Sent to IUNGO) */}
+          {/* A. Inline Confirmation Banner (Shown when the ASN is sent) */}
           {submitSuccessResult && (
             <div className="p-2.5 bg-emerald-50/80 border border-emerald-200 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-2 shadow-2xs">
               <div className="flex items-center gap-2.5">
@@ -2673,9 +2638,9 @@ function WebPackingWizard({
         </div>
       )}
 
-      {/* Confirmation Modal for IUNGO Dispatch */}
+      {/* Confirmation Modal for ASN Dispatch */}
       {showConfirmDispatch && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="!mt-0 fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-gray-100">
             <button
               onClick={() => setShowConfirmDispatch(false)}
@@ -2696,22 +2661,7 @@ function WebPackingWizard({
                 {t("shipments:xml.confirm.message")}
               </p>
 
-              <div className="mt-3">
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                  {t("shipments:xml.confirm.recipient")}
-                </label>
-                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
-                  <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-                  <input
-                    type="email"
-                    value={dispatchEmail}
-                    readOnly={user?.role === "SUPPLIER"}
-                    onChange={(e) => setDispatchEmail(e.target.value)}
-                    placeholder="IUNGO dispatch email"
-                    className="w-full bg-transparent text-slate-800 font-mono font-semibold text-xs focus:outline-none read-only:cursor-default"
-                  />
-                </div>
-              </div>
+              <DispatchRecipientField value={dispatchEmail} onChange={setDispatchEmail} />
 
               <div className="mt-6 flex items-center justify-end gap-3">
                 <button
@@ -2724,12 +2674,12 @@ function WebPackingWizard({
                 </button>
                 <button
                   type="button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !recipientValid}
                   onClick={async () => {
                     setShowConfirmDispatch(false);
                     await handleDispatchASN();
                   }}
-                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 active:bg-brand-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 active:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {isSubmitting ? t("xml.confirm.sending") : t("xml.confirm.send")}
@@ -2896,18 +2846,7 @@ function ExcelPackingWorkflow({
   const [submitting, setSubmitting] = useState(false);
   const [createdResponse, setCreatedResponse] = useState<CreateShipmentResponse | null>(null);
   const [showConfirmExcelDispatch, setShowConfirmExcelDispatch] = useState(false);
-  const [excelDispatchEmail, setExcelDispatchEmail] = useState<string>(
-    () => localStorage.getItem("asn_iungo_dispatch_recipient") || ""
-  );
-
-  useEffect(() => {
-    shipmentService.getDispatchSettings().then((s) => {
-      if (s?.recipient_email) {
-        setExcelDispatchEmail(s.recipient_email);
-        localStorage.setItem("asn_iungo_dispatch_recipient", s.recipient_email);
-      }
-    }).catch(() => {});
-  }, []);
+  const { recipient: excelDispatchEmail, setRecipient: setExcelDispatchEmail, recipientValid } = useDispatchRecipient();
 
   // Success actions
   const [downloadingLabels, setDownloadingLabels] = useState(false);
@@ -3290,7 +3229,7 @@ function ExcelPackingWorkflow({
         packing_slip_dates: Object.keys(datesPayload).length > 0 ? datesPayload : undefined,
       });
 
-      // Transmit ASN to IUNGO immediately (same as Manual process handleDispatchASN)
+      // Send the ASN immediately (same as Manual process handleDispatchASN)
       const asnsToDispatch: string[] = res.shipments?.length
         ? res.shipments.map((s) => s.asn_record_id).filter((id): id is string => Boolean(id))
         : res.asn?.id
@@ -3539,7 +3478,7 @@ function ExcelPackingWorkflow({
           )}
         </div>
 
-        {/* Action Button: Send to IUNGO or Download Template before upload */}
+        {/* Action Button: Send ASN or Download Template before upload */}
         <div className="flex items-center gap-2">
           {!validationResult && activePos.length > 0 && (
             <button
@@ -3659,7 +3598,7 @@ function ExcelPackingWorkflow({
           </div>
         ) : validationResult ? (
           <div className="flex-1 flex flex-col space-y-3 overflow-hidden">
-            {/* 1. Inline Confirmation Banner (Shown when ASN is Sent to IUNGO) */}
+            {/* 1. Inline Confirmation Banner (Shown when the ASN is sent) */}
             {createdResponse && (
               <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs shrink-0">
                 <div className="flex items-center gap-3">
@@ -4193,9 +4132,9 @@ function ExcelPackingWorkflow({
         )}
       </div>
 
-      {/* Send to IUNGO Confirmation Modal (Sign-out style popup) */}
+      {/* Send ASN Confirmation Modal (Sign-out style popup) */}
       {showConfirmExcelDispatch && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="!mt-0 fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-gray-100">
             <button
               onClick={() => setShowConfirmExcelDispatch(false)}
@@ -4216,22 +4155,7 @@ function ExcelPackingWorkflow({
                 {t("shipments:xml.confirm.message")}
               </p>
 
-              <div className="mt-3">
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                  {t("shipments:xml.confirm.recipient")}
-                </label>
-                <div className="px-3 py-2 bg-slate-50 border border-slate-200 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:bg-white rounded-xl text-xs text-slate-700 flex items-center gap-2 transition-all">
-                  <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-                  <input
-                    type="email"
-                    value={excelDispatchEmail}
-                    readOnly={user?.role === "SUPPLIER"}
-                    onChange={(e) => setExcelDispatchEmail(e.target.value)}
-                    placeholder="IUNGO dispatch email"
-                    className="w-full bg-transparent text-slate-800 font-mono font-semibold text-xs focus:outline-none read-only:cursor-default"
-                  />
-                </div>
-              </div>
+              <DispatchRecipientField value={excelDispatchEmail} onChange={setExcelDispatchEmail} />
 
               <div className="mt-6 flex items-center justify-end gap-3">
                 <button
@@ -4244,12 +4168,12 @@ function ExcelPackingWorkflow({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || !recipientValid}
                   onClick={async () => {
                     setShowConfirmExcelDispatch(false);
                     await handleCreateShipment();
                   }}
-                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 active:bg-brand-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 active:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {submitting ? t("xml.confirm.sending") : t("xml.confirm.send")}

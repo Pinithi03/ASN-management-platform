@@ -24,7 +24,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import desc, distinct, func, select
+from sqlalchemy import String, desc, distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -41,13 +41,14 @@ from app.models.shipment import Shipment
 from app.models.shipment_line import ShipmentLine
 from app.models.supplier import Supplier
 from app.services.asn_xml_generator_service import (
+    extract_asn_po_numbers,
     generate_asn_xml,
     get_asn_email_subject,
     get_asn_xml_filename,
     validate_asn_xml,
 )
 from app.core.plant_resolver import resolve_plant_and_location
-from app.services.barcode_label_service import generate_batch_labels
+from app.services.barcode_label_service import LABEL_SIZES, generate_batch_labels, parse_custom_size
 from app.services.hu_service import format_hu_number, generate_batch_hu, sync_hu_sequence_max
 from app.services.packing_excel_service import (
     ParsedCartonRow,
@@ -948,9 +949,7 @@ async def create_shipment_from_excel(
             "xml_validated": first["asn"].xml_validated,
             "xml_filename": get_asn_xml_filename(first["shipment"].shipment_number, actual_supp_code),
             "email_subject": get_asn_email_subject(
-                first["shipment"].shipment_number,
-                first["shipment"].estimated_arrival or shipment_date,
-                actual_supp_code,
+                actual_supp_code, extract_asn_po_numbers(first["asn"].xml_content)
             ),
         },
         "handling_units": hu_numbers,
@@ -1398,16 +1397,22 @@ async def create_direct_shipment(
             "status": asn_record.status,
             "xml_validated": asn_record.xml_validated,
             "xml_filename": get_asn_xml_filename(shipment_number, actual_supp_code),
-            "email_subject": get_asn_email_subject(
-                shipment_number,
-                est_arrival_date or shipment_date,
-                actual_supp_code,
-            ),
+            "email_subject": get_asn_email_subject(actual_supp_code, extract_asn_po_numbers(xml_content)),
             "xml_content": xml_content,
         },
         "handling_units": hu_numbers,
         "xml_validation": val_xml_result.to_dict(),
     }
+
+
+# So searching the list for a plant's name works; shipments store only its code.
+PLANT_SEARCH_NAMES = {
+    "PPA1": "omega line ltd",
+    "PPA2": "vavuniya apparels ltd",
+    "PPB1": "alpha apparels ltd",
+    "PPC1": "benji ltd",
+    "PPD1": "sirio ltd",
+}
 
 
 @router.get("")
@@ -1417,18 +1422,23 @@ async def list_shipments(
     search: Optional[str] = Query(None),
     supplier_id: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    response: Response = None,  # type: ignore[assignment]  # injected by FastAPI
     db: AsyncSession = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
-    """List shipments with carton, PO, and status details. Suppliers see only their own."""
+    """
+    One page of shipments, newest first, with carton, PO, and status details.
+    The X-Total-Count header holds the number of matches on all pages.
+    Suppliers see only their own.
+    """
     supplier_id = scoped_supplier_id(current_user, supplier_id)
     try:
         stmt = (
             select(Shipment, ASNRecord.id.label("asn_id"), ASNRecord.xml_content)
             .outerjoin(ASNRecord, ASNRecord.shipment_id == Shipment.id)
             .options(selectinload(Shipment.lines), selectinload(Shipment.packing_slips))
-            .order_by(desc(Shipment.created_at))
-            .limit(limit)
+            .order_by(desc(Shipment.created_at), Shipment.id)
         )
         if supplier_id:
             try:
@@ -1440,13 +1450,26 @@ async def list_shipments(
         if search:
             search_clean = search.strip()
             po_subq = select(ShipmentLine.shipment_id).where(
-                ShipmentLine.po_number.ilike(f"%{search_clean}%")
+                ShipmentLine.po_number.icontains(search_clean, autoescape=True)
             )
+            carton_po_subq = select(PackingSlip.shipment_id).where(
+                PackingSlip.dimensions.op("->>", return_type=String)("po_number").icontains(search_clean, autoescape=True)
+            )
+            plant_codes = [code for code, name in PLANT_SEARCH_NAMES.items() if search_clean.lower() in name]
             stmt = stmt.where(
-                Shipment.shipment_number.ilike(f"%{search_clean}%")
-                | Shipment.plant_code.ilike(f"%{search_clean}%")
-                | Shipment.id.in_(po_subq)
+                or_(
+                    Shipment.shipment_number.icontains(search_clean, autoescape=True),
+                    Shipment.plant_code.icontains(search_clean, autoescape=True),
+                    Shipment.carrier.icontains(search_clean, autoescape=True),
+                    Shipment.id.in_(po_subq),
+                    Shipment.id.in_(carton_po_subq),
+                    *(Shipment.plant_code.istartswith(code) for code in plant_codes),
+                )
             )
+
+        total = await db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
+        response.headers["X-Total-Count"] = str(total or 0)
+        stmt = stmt.limit(limit).offset(offset)
 
         res = await db.execute(stmt)
         rows = res.all()
@@ -1630,7 +1653,10 @@ async def get_shipment_detail(
 @router.get("/{id}/labels")
 async def download_shipment_labels(
     id: uuid.UUID,
-    size: str = Query("6x4", description="Label size: '6x4', '4x6', '4x3', 'a4'"),
+    size: str = Query("6x4", description="Label size: '6x4', '4x6', '4x3', 'a4' or 'custom'"),
+    width: Optional[float] = Query(None, description="Custom label width"),
+    height: Optional[float] = Query(None, description="Custom label height"),
+    unit: str = Query("in", description="Unit of width and height: 'in', 'mm' or 'cm'"),
     db: AsyncSession = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ) -> StreamingResponse:
@@ -1638,6 +1664,14 @@ async def download_shipment_labels(
     Generate and stream industrial PDF labels with Code 39 barcodes
     for all cartons/boxes in this shipment with customizable size.
     """
+    custom_size = None
+    size_name = size if size in LABEL_SIZES else "6x4"  # goes into a header: never echo free text
+    if size == "custom":
+        try:
+            custom_size = parse_custom_size(width or 0, height or 0, unit)
+        except ValueError as e:
+            raise CodedHTTPException(code="LABEL_SIZE_INVALID", status_code=400, detail=str(e))
+        size_name = f"{width:g}x{height:g}{unit}"
     try:
         stmt = select(Shipment).where(Shipment.id == id)
         res = await db.execute(stmt)
@@ -1727,13 +1761,13 @@ async def download_shipment_labels(
                 "label_date": shipment.ship_date.strftime("%d-%m-%Y") if shipment.ship_date else datetime.now().strftime("%d-%m-%Y"),
             })
 
-        pdf_bytes = generate_batch_labels(labels_data, size=size)
+        pdf_bytes = generate_batch_labels(labels_data, size=size, custom_size=custom_size)
 
         return StreamingResponse(
             io.BytesIO(pdf_bytes),
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f"attachment; filename=Labels_{shipment.shipment_number}_{size}.pdf",
+                "Content-Disposition": f"attachment; filename=Labels_{shipment.shipment_number}_{size_name}.pdf",
                 "Access-Control-Expose-Headers": "Content-Disposition",
             },
         )

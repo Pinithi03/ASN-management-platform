@@ -40,7 +40,7 @@
       "needSlip": "Please enter a Packing Slip Number before creating the shipment.",
       "noFile": "Please upload or select the validated Excel file before creating the shipment.",
       "notExcel": "Please upload an Excel spreadsheet (.xlsx or .xls)",
-      "offline": "You are currently offline. Please reconnect to the network before sending the ASN to IUNGO.",
+      "offline": "You are currently offline. Please reconnect to the network before sending the ASN.",
       "selectLine": "Please select at least one line item before downloading template.",
       "templateFailed": "Failed to download tailored template: {{error}}",
       "xmlFailed": "Failed to download ASN XML: {{error}}",
@@ -87,8 +87,8 @@
       "asnLine_one": "ASN {{asn}} • {{count}} Cartons/Rolls",
       "asnLine_other": "ASN {{asn}} • {{count}} Cartons/Rolls",
       "closeView": "Close & View in List",
-      "multi_one": "{{count}} Shipments Processed & Sent to IUNGO",
-      "multi_other": "{{count}} Shipments Processed & Sent to IUNGO",
+      "multi_one": "{{count}} Shipments Processed & Sent",
+      "multi_other": "{{count}} Shipments Processed & Sent",
       "uploadAnother": "Upload Another"
     },
     "table": {
@@ -106,16 +106,30 @@
   "labels": {
     "downloadFailed": "Failed to download labels: {{error}}",
     "downloadPdf": "Download PDF",
-    "printDirectly": "Print Directly",
-    "printDirectlyTitle": "Open print preview directly in browser",
     "selectSize": "Select Label Size",
+    "title": "Print barcode labels",
+    "shipment": "Shipment {{number}}",
+    "view": "View",
+    "print": "Print",
+    "changeSize": "Back to sizes",
+    "width": "Width",
+    "height": "Height",
+    "unit": "Unit",
+    "saveSize": "Save size",
+    "removeSize": "Remove {{size}}",
+    "openInTab": "Open in a new tab",
+    "previewTitle": "Label preview",
+    "actualSizeHint": "In the print window, choose the same paper size as the label and keep the scale at 100% (Actual size).",
+    "customLimits": "Use at least 1 × 2 inches (25 × 51 mm) and at most 12 × 12 inches (305 × 305 mm).",
+    "smallBarcode": "The barcode is very small at this size. Print one label and test it with your scanner first.",
     "sizes": {
-      "a4": "A4 Sheet (4 Labels / Page)",
-      "compact": "4\" × 3\" Compact",
-      "landscape": "6\" × 4\" Landscape",
-      "portrait": "4\" × 6\" Portrait"
-    },
-    "title": "Print & Download Barcode Labels"
+      "a4": "Sheet, 4 labels per page",
+      "compact": "Compact",
+      "landscape": "Landscape",
+      "portrait": "Portrait",
+      "custom": "Custom size",
+      "saved": "Your size"
+    }
   },
   "list": {
     "actionsLabels": "Labels",
@@ -145,7 +159,9 @@
       "totalQty": "Total Quantity"
     },
     "title": "Shipments",
-    "xmlTitle": "View SdDataSlice EDI XML"
+    "xmlTitle": "View SdDataSlice EDI XML",
+    "total_one": "{{count}} shipment",
+    "total_other": "{{count}} shipments"
   },
   "status": {
     "ACCEPTED": "ACCEPTED",
@@ -171,7 +187,7 @@
       "needPackingSlip": "Please enter Packing Slip / Delivery Note Number before dispatching.",
       "noQuantity": "Please enter a shipping quantity for at least one item.",
       "nwRequired": "Carton {{carton}} for item {{item}}: Net Weight (kg) is mandatory and must be greater than 0.",
-      "offline": "You are currently offline. Please reconnect to the internet before sending the ASN to IUNGO.",
+      "offline": "You are currently offline. Please reconnect to the internet before sending the ASN.",
       "overBalance": "Shipping quantity exceeds current open balance for:\n\n{{lines}}\n\nPlease adjust the shipping quantity to not exceed the current available balance.",
       "overBalanceLine": "• PO {{po}} Item {{item}}: Requested {{requested}} {{uom}}, but current open balance is only {{balance}} {{uom}}",
       "submissionError": "Submission error: {{error}}",
@@ -291,7 +307,7 @@
       "cartonsRolls_one": "{{count}} Cartons/Rolls",
       "cartonsRolls_other": "{{count}} Cartons/Rolls",
       "copyHu": "Copy HU",
-      "created": "Shipment {{number}} Created & Sent to IUNGO",
+      "created": "Shipment {{number}} Created & Sent",
       "deliveryDate": "Delivery Date <req>*</req>:",
       "downloadXml": "Download XML",
       "gw": "GW: <strong>{{value}} kg</strong>",
@@ -331,7 +347,7 @@
       "returnPrevStep": "Return to previous step",
       "returnWorkspace": "Return to Order Workspace",
       "reviewShipment": "Review Shipment",
-      "sending": "Sending to IUNGO...",
+      "sending": "Sending...",
       "step1": "1. Item Quantities",
       "step2": "2. Carton Packing & HUs",
       "step3": "3. Review & Transmit",
@@ -340,19 +356,23 @@
   },
   "xml": {
     "confirm": {
-      "message": "Are you sure you want to dispatch this Advance Shipping Notice (ASN) to IUNGO? Once sent, this transmission cannot be undone.",
+      "message": "The Advanced Shipping Note (ASN) will be emailed to the address below. Once sent, it cannot be undone.",
       "recipient": "Recipient Email",
       "send": "Yes, Send ASN",
       "sending": "Sending...",
-      "title": "Send ASN to IUNGO?"
+      "title": "Send this ASN?",
+      "recipientHelpAdmin": "Default address from Settings. You can change it for this shipment.",
+      "recipientHelpSupplier": "Set by the portal administrator.",
+      "recipientMissingAdmin": "No default address is set. Enter one here, or save it in Settings.",
+      "recipientMissingSupplier": "No address is set yet. Ask the portal administrator to add it, then try again."
     },
     "copied": "Copied to clipboard",
     "copy": "Copy XML",
     "download": "Download .xml File",
     "loadFailed": "Failed to load ASN XML: {{error}}",
     "noXml": "This shipment does not have a generated ASN XML yet. Finalize packing to generate the ASN.",
-    "sendButton": "Send to IUNGO",
-    "sent": "Sent to IUNGO",
+    "sendButton": "Send ASN",
+    "sent": "Sent",
     "title": "ASN XML — Shipment {{number}}",
     "unknownError": "Unknown error",
     "validated": "✓ EDI Validated"

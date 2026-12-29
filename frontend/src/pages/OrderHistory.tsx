@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatNumber } from "@/i18n/format";
@@ -22,6 +22,7 @@ import { poDetailPath } from "@/utils/poLineItems";
 import { statusBorderClass } from "@/utils/statusStyles";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { cn } from "@/utils/cn";
+import ListPagination, { LIST_PAGE_SIZE, clampPage } from "@/components/ui/ListPagination";
 import PageHeader from "@/components/ui/PageHeader";
 
 const formatDateDisplay = (dateStr?: string | null) => {
@@ -47,7 +48,6 @@ export default function OrderHistory() {
   const supplierId = isSupplier ? (user?.supplier_id || user?.supplier_code || undefined) : undefined;
 
   const [page, setPage] = useState(1);
-  const PER_PAGE = 500;
   const [plantFilter, setPlantFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [poChips, setPoChips] = useState<string[]>([]);
@@ -63,7 +63,7 @@ export default function OrderHistory() {
     queryFn: () =>
       poApi.list({
         page,
-        per_page: PER_PAGE,
+        per_page: LIST_PAGE_SIZE,
         status: "COMPLETED",
         search: poChips.length === 0 && search.trim() ? search.trim() : undefined,
         po_numbers: poChips.length > 0 ? poChips.join(",") : undefined,
@@ -76,6 +76,11 @@ export default function OrderHistory() {
 
   const orders: PurchaseOrder[] = data?.items || [];
   const totalOrders = data?.total || 0;
+
+  // Orders can leave the list while it is open; don't stay on a page that no longer exists.
+  useEffect(() => {
+    if (data) setPage((p) => clampPage(p, data.total));
+  }, [data]);
 
   const handleSearchChange = (value: string) => {
     if (value.includes(",")) {
@@ -350,6 +355,16 @@ export default function OrderHistory() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+        {!isLoading && (
+          <div className="mt-auto">
+            <ListPagination
+              page={page}
+              total={totalOrders}
+              totalLabel={t("header.total", { count: totalOrders })}
+              onPageChange={setPage}
+            />
           </div>
         )}
       </div>

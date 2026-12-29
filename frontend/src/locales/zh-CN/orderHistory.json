@@ -30,7 +30,8 @@
   "header": {
     "archive": "已完成归档（{{total}}）",
     "subtitle": "已全部发运并完成的采购订单，与活动发运工作区分开显示",
-    "title": "订单历史"
+    "title": "订单历史",
+    "total_other": "{{count}} 个已完成订单"
   },
   "loading": "正在加载已完成订单历史...",
   "search": {

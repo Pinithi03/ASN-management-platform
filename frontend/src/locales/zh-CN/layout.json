@@ -51,7 +51,6 @@
   "sidebar": {
     "collapse": "收起侧边栏",
     "expand": "展开侧边栏",
-    "supplierPortal": "供应商门户",
     "toggleMenu": "切换菜单",
     "resize": "调整侧边栏宽度"
   },
@@ -82,7 +81,7 @@
       "desc": "已创建发运 {{shipment}}，共 {{cartons}} 箱。"
     },
     "ASN_DISPATCHED": {
-      "title": "ASN 已发送至 IUNGO",
+      "title": "ASN 已发送",
       "desc": "发运 {{shipment}} 的 ASN 已发送至 {{recipient}}。"
     },
     "ASN_DISPATCH_FAILED": {
@@ -113,5 +112,8 @@
       "title": "邮件需要审核",
       "desc": "无法从“{{subject}}”中读取采购订单。"
     }
+  },
+  "header": {
+    "supplierId": "供应商编号"
   }
 }

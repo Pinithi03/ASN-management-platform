@@ -204,7 +204,7 @@ export default function Sidebar({ collapsed, onToggle, width = 256, resizing = f
   const { data: unreadCount = 0 } = useUnreadNotificationCount();
 
   // Gmail-style counts next to nav items
-  const { emails: emailCount, shipments: shipmentCount, purchaseOrders: poCount } = useNavCounts();
+  const { emails: emailCount, shipments: shipmentCount, purchaseOrders: poCount, completedOrders: completedCount } = useNavCounts();
   const activeSupplierCount: NavCount | null =
     isAdmin && Array.isArray(dbSuppliers)
       ? { total: dbSuppliers.filter((s) => !s.is_deleted && s.is_active).length, fresh: 0 }
@@ -213,6 +213,7 @@ export default function Sidebar({ collapsed, onToggle, width = 256, resizing = f
     if (item.to === "/emails") return emailCount;
     if (item.to === "/shipments") return shipmentCount;
     if (item.label === "Purchase Orders") return poCount;
+    if (item.to === "/order-history") return completedCount;
     if (item.to === "/suppliers") return activeSupplierCount;
     if (item.to === "/drafts") return draftCount > 0 ? { total: draftCount, fresh: 0 } : null;
     return null;
@@ -330,23 +331,16 @@ export default function Sidebar({ collapsed, onToggle, width = 256, resizing = f
       )}
     >
       {/* Brand Header */}
-      <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-4 shrink-0">
-        <div
-          className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg text-white shadow-xs shrink-0",
-            isAdmin ? "bg-blue-600" : "bg-emerald-600"
-          )}
-        >
-          <Package className="h-5 w-5" />
+      <div className={cn("flex h-20 shrink-0 items-center border-b border-slate-200", collapsed ? "justify-center" : "gap-3 px-4")}>
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
+          <Package className="h-6 w-6" aria-hidden="true" />
         </div>
         {!collapsed && (
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm font-bold text-slate-900 truncate">
-              ASN Platform
-            </span>
-            <span className="text-xs text-slate-500 truncate">
-              {isAdmin ? "Admin Portal" : t("layout:sidebar.supplierPortal")}
-            </span>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate font-heading text-2xl font-extrabold tracking-tight text-slate-900">
+              {isAdmin ? "ASN Platform" : "ASN Portal"}
+            </p>
+            {isAdmin && <p className="truncate text-base font-semibold text-brand-700">Admin Dashboard</p>}
           </div>
         )}
       </div>
@@ -546,28 +540,15 @@ export default function Sidebar({ collapsed, onToggle, width = 256, resizing = f
                     isAdmin ? "bg-blue-600" : "bg-emerald-600"
                   )}
                 >
-                  {(user?.supplier_code || user?.supplier_name || user?.name || (isAdmin ? "A" : "S")).charAt(0).toUpperCase()}
+                  {(user?.supplier_name || user?.name || (isAdmin ? "A" : "S")).charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  {isAdmin ? (
-                    <>
-                      <p className="text-xs font-bold text-slate-900 truncate">
-                        {user?.name || "Admin"}
-                      </p>
-                      <p className="text-xs text-slate-500 truncate">
-                        {user?.role === "SUPER_ADMIN" ? "Super Admin (HQ)" : "Central HQ"}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-xs font-bold font-mono text-slate-900 truncate">
-                        {user?.supplier_code || t("layout:user.supplier")}
-                      </p>
-                      <p className="text-xs text-slate-500 truncate" title={user?.supplier_name || user?.name || undefined}>
-                        {user?.supplier_name || user?.name || t("layout:user.supplierPartner")}
-                      </p>
-                    </>
-                  )}
+                  <p
+                    className={cn("truncate text-sm font-semibold text-slate-900", !isAdmin && "tabular-nums")}
+                    title={(isAdmin ? user?.name : user?.supplier_name || user?.name) || undefined}
+                  >
+                    {isAdmin ? user?.name || "Admin" : user?.supplier_code || t("layout:user.supplier")}
+                  </p>
                 </div>
               </div>
 

@@ -111,12 +111,7 @@ export default function EmailInbox() {
       {/* Header with Fetch & Sync Emails Button */}
       <PageHeader
         title={isAdmin ? "Email Inbox" : t("layout:nav.myEmails")}
-        badge={{
-          label: t("emails:inbox.autoSync"),
-          icon: <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />,
-          tone: "role",
-        }}
-        // Sync is admin-only; suppliers rely on the automatic sync shown in the badge.
+        // Sync is admin-only; for suppliers new emails appear by themselves.
         actions={isAdmin ? (
         <button
           onClick={handleSyncMailbox}

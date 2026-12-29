@@ -39,7 +39,7 @@
       "needSlip": "创建发运单前请输入装箱单号。",
       "noFile": "创建发运单前，请上传或选择已验证的 Excel 文件。",
       "notExcel": "请上传 Excel 电子表格（.xlsx 或 .xls）",
-      "offline": "您当前处于离线状态。请先重新连接网络，再将 ASN 发送到 IUNGO。",
+      "offline": "您当前处于离线状态。请先重新连接网络，再发送 ASN。",
       "selectLine": "下载模板前请至少选择一个行项目。",
       "templateFailed": "无法下载定制模板：{{error}}",
       "xmlFailed": "无法下载 ASN XML：{{error}}",
@@ -82,7 +82,7 @@
     "success": {
       "asnLine_other": "ASN {{asn}} • {{count}} 箱/卷",
       "closeView": "关闭并在列表中查看",
-      "multi_other": "已处理 {{count}} 个发运单并发送到 IUNGO",
+      "multi_other": "已处理 {{count}} 个发运单并发送",
       "uploadAnother": "上传其他文件"
     },
     "table": {
@@ -100,16 +100,30 @@
   "labels": {
     "downloadFailed": "无法下载标签：{{error}}",
     "downloadPdf": "下载 PDF",
-    "printDirectly": "直接打印",
-    "printDirectlyTitle": "在浏览器中直接打开打印预览",
     "selectSize": "选择标签尺寸",
+    "title": "打印条码标签",
+    "shipment": "发运单 {{number}}",
+    "view": "查看",
+    "print": "打印",
+    "changeSize": "返回尺寸选择",
+    "width": "宽度",
+    "height": "高度",
+    "unit": "单位",
+    "saveSize": "保存尺寸",
+    "removeSize": "删除 {{size}}",
+    "openInTab": "在新标签页中打开",
+    "previewTitle": "标签预览",
+    "actualSizeHint": "在打印窗口中，请选择与标签相同的纸张尺寸，并将缩放保持为 100%（实际大小）。",
+    "customLimits": "尺寸至少为 1 × 2 英寸（25 × 51 毫米），最大为 12 × 12 英寸（305 × 305 毫米）。",
+    "smallBarcode": "此尺寸下条码非常小。请先打印一张标签并用扫描器测试。",
     "sizes": {
-      "a4": "A4 纸（每页 4 张标签）",
-      "compact": "4\" × 3\" 紧凑",
-      "landscape": "6\" × 4\" 横向",
-      "portrait": "4\" × 6\" 纵向"
-    },
-    "title": "打印和下载条码标签"
+      "a4": "整页，每页 4 张标签",
+      "compact": "紧凑",
+      "landscape": "横向",
+      "portrait": "纵向",
+      "custom": "自定义尺寸",
+      "saved": "您的尺寸"
+    }
   },
   "list": {
     "actionsLabels": "标签",
@@ -139,7 +153,8 @@
       "totalQty": "总数量"
     },
     "title": "发运",
-    "xmlTitle": "查看 SdDataSlice EDI XML"
+    "xmlTitle": "查看 SdDataSlice EDI XML",
+    "total_other": "{{count}} 个发运单"
   },
   "status": {
     "ACCEPTED": "已接受",
@@ -165,7 +180,7 @@
       "needPackingSlip": "发运前请输入装箱单/送货单号。",
       "noQuantity": "请至少为一个物料输入发运数量。",
       "nwRequired": "物料 {{item}} 的第 {{carton}} 箱：净重 (kg) 为必填项，且必须大于 0。",
-      "offline": "您当前处于离线状态。请先重新连接互联网，再将 ASN 发送到 IUNGO。",
+      "offline": "您当前处于离线状态。请先重新连接互联网，再发送 ASN。",
       "overBalance": "以下物料的发运数量超过当前未结数量：\n\n{{lines}}\n\n请调整发运数量，使其不超过当前可用数量。",
       "overBalanceLine": "• 采购订单 {{po}} 行 {{item}}：请求 {{requested}} {{uom}}，但当前未结数量仅为 {{balance}} {{uom}}",
       "submissionError": "提交错误：{{error}}",
@@ -277,7 +292,7 @@
       "breakdown": "Handling Unit 和装箱明细",
       "cartonsRolls_other": "{{count}} 箱/卷",
       "copyHu": "复制 HU",
-      "created": "发运单 {{number}} 已创建并发送到 IUNGO",
+      "created": "发运单 {{number}} 已创建并发送",
       "deliveryDate": "交货日期 <req>*</req>：",
       "downloadXml": "下载 XML",
       "gw": "毛重：<strong>{{value}} kg</strong>",
@@ -317,7 +332,7 @@
       "returnPrevStep": "返回上一步",
       "returnWorkspace": "返回订单工作区",
       "reviewShipment": "审核发运单",
-      "sending": "正在发送到 IUNGO...",
+      "sending": "正在发送...",
       "step1": "1. 物料数量",
       "step2": "2. 纸箱装箱和 HU",
       "step3": "3. 审核并传输",
@@ -326,19 +341,23 @@
   },
   "xml": {
     "confirm": {
-      "message": "确定要将此预先发货通知 (ASN) 发送到 IUNGO 吗？发送后无法撤销。",
+      "message": "预先发货通知 (ASN) 将通过电子邮件发送到以下地址。发送后无法撤销。",
       "recipient": "收件人邮箱",
       "send": "是，发送 ASN",
       "sending": "正在发送...",
-      "title": "将 ASN 发送到 IUNGO？"
+      "title": "发送此 ASN？",
+      "recipientHelpAdmin": "来自设置的默认地址。您可以为此发运单更改。",
+      "recipientHelpSupplier": "由门户管理员设置。",
+      "recipientMissingAdmin": "尚未设置默认地址。请在此输入，或在设置中保存。",
+      "recipientMissingSupplier": "尚未设置地址。请联系门户管理员添加后重试。"
     },
     "copied": "已复制到剪贴板",
     "copy": "复制 XML",
     "download": "下载 .xml 文件",
     "loadFailed": "无法加载 ASN XML：{{error}}",
     "noXml": "此发运单尚未生成 ASN XML。请完成装箱以生成 ASN。",
-    "sendButton": "发送到 IUNGO",
-    "sent": "已发送到 IUNGO",
+    "sendButton": "发送 ASN",
+    "sent": "已发送",
     "title": "ASN XML — 发运单 {{number}}",
     "unknownError": "未知错误",
     "validated": "✓ EDI 已验证"

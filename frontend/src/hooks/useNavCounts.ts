@@ -3,7 +3,8 @@
  *
  * Uses the existing list endpoints only (no new backend endpoints):
  *   emails     → emailApi.list({ per_page: 50 }).total, "new" = newest page items after "last seen"
- *   shipments  → shipmentService.getShipments() length, "new" = created after "last seen"
+ *   shipments  → shipmentService.getShipments().total, "new" = created after "last seen"
+ *   completed  → poApi.list({ status: "COMPLETED", per_page: 1 }).total (Order History)
  *   open POs   → poApi.list({ exclude_completed: true, per_page: 1 }).total
  *
  * "Last seen" is stored per user and per item in localStorage
@@ -119,7 +120,7 @@ export function useNavCounts() {
 
   const shipmentsQ = useQuery({
     queryKey: ["navCountShipments", userId, supplierScope],
-    queryFn: () => shipmentService.getShipments(undefined, undefined, !isAdmin ? user?.supplier_id || undefined : undefined),
+    queryFn: () => shipmentService.getShipments({ supplier_id: !isAdmin ? user?.supplier_id || undefined : undefined }),
     enabled: Boolean(user),
     ...QUERY_OPTS,
   });
@@ -127,6 +128,13 @@ export function useNavCounts() {
   const posQ = useQuery({
     queryKey: ["navCountPurchaseOrders", userId, supplierScope],
     queryFn: () => poApi.list({ exclude_completed: true, per_page: 1, supplier_id: supplierScope }),
+    enabled: Boolean(user),
+    ...QUERY_OPTS,
+  });
+
+  const completedQ = useQuery({
+    queryKey: ["navCountCompletedOrders", userId, supplierScope],
+    queryFn: () => poApi.list({ status: "COMPLETED", per_page: 1, supplier_id: supplierScope }),
     enabled: Boolean(user),
     ...QUERY_OPTS,
   });
@@ -143,14 +151,17 @@ export function useNavCounts() {
   }
 
   let shipments: NavCount | null = null;
-  if (Array.isArray(shipmentsQ.data)) {
+  if (shipmentsQ.data) {
     const seen = readSeen(userId, "shipments");
-    const list = shipmentsQ.data as Array<{ created_at?: string }>;
-    shipments = { total: list.length, fresh: list.filter((s) => toTime(s.created_at) > seen).length };
+    const list = shipmentsQ.data.items as Array<{ created_at?: string }>;
+    shipments = { total: shipmentsQ.data.total, fresh: list.filter((s) => toTime(s.created_at) > seen).length };
   }
 
   const purchaseOrders: NavCount | null =
     posQ.data && typeof posQ.data.total === "number" ? { total: posQ.data.total, fresh: 0 } : null;
 
-  return { emails, shipments, purchaseOrders, markSeen };
+  const completedOrders: NavCount | null =
+    completedQ.data && typeof completedQ.data.total === "number" ? { total: completedQ.data.total, fresh: 0 } : null;
+
+  return { emails, shipments, purchaseOrders, completedOrders, markSeen };
 }

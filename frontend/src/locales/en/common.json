@@ -33,5 +33,11 @@
     "passwordMismatch": "Passwords do not match.",
     "fixErrors": "Please fix the highlighted fields.",
     "digitsOnly": "Use digits only (0 or more)."
+  },
+  "pagination": {
+    "previous": "Previous page",
+    "next": "Next page",
+    "range": "{{start}}–{{end}} of {{total}}",
+    "empty": "0 of 0"
   }
 }

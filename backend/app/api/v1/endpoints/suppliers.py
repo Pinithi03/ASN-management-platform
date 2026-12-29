@@ -320,7 +320,7 @@ async def list_suppliers(
                 supp,
                 total_pos=total_pos,
                 latest_po_date=latest_po,
-                detected_via="Iungo System Email" if total_pos > 0 else "Manual Onboarding",
+                detected_via="Order email" if total_pos > 0 else "Manual Onboarding",
                 is_pending_approval=not supp.is_active and not supp.is_deleted,
                 has_credentials_issued=supp.id in with_login,
             )

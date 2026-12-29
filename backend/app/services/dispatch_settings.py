@@ -1,5 +1,5 @@
 """
-IUNGO / EDI dispatch settings: the address ASN XML emails are sent to.
+ASN dispatch settings: the address ASN XML emails are sent to.
 Admins set it on the Settings page; it is stored in
 companies.settings["iungo_dispatch_email"]. The sending account is always the
 server's own mailbox (SMTP_* in .env).
@@ -22,7 +22,7 @@ async def first_company(db: AsyncSession) -> Company | None:
 
 
 def dispatch_recipient(comp: Company | None) -> str | None:
-    """The configured IUNGO dispatch address, or None if no admin has set one."""
+    """The configured ASN dispatch address, or None if no admin has set one."""
     if comp and comp.settings:
         value = (comp.settings.get("iungo_dispatch_email") or "").strip()
         return value or None

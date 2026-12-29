@@ -33,5 +33,11 @@
     "passwordMismatch": "Le password non coincidono.",
     "fixErrors": "Correggi i campi evidenziati.",
     "digitsOnly": "Usa solo cifre (0 o più)."
+  },
+  "pagination": {
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva",
+    "range": "{{start}}–{{end}} di {{total}}",
+    "empty": "0 di 0"
   }
 }

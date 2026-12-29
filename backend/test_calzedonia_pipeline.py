@@ -155,11 +155,11 @@ def run_pipeline_test():
     assert val_xml.valid, "XML validation against m2Data_Partner.dtd failed!"
 
     xml_fname = get_asn_xml_filename("01007770", supplier_code)
-    email_subj = get_asn_email_subject("01007770", "21-04-2025", supplier_code)
+    email_subj = get_asn_email_subject(supplier_code, ["2001605039"])
     print(f" Calzedonia XML Filename: {xml_fname}")
     print(f" Calzedonia Email Subject: {email_subj}")
     assert xml_fname == "PL_01007770_[0000058376].xml"
-    assert email_subj == "Packing List 01007770 of 21-04-2025 - 0000058376"
+    assert email_subj == "Partner ID 0000058376 - PO 2001605039"
 
     print("\n ALL 5 PIPELINE MODULES PASSED WITH 100% ACCURACY!")
 
